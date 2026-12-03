@@ -1886,15 +1886,43 @@
 .item-photo-upload {
   grid-column: 1 / -1;
   display: grid;
-  gap: .55rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
   padding: 1rem;
   border: 1px dashed var(--border);
   border-radius: .75rem;
   background: var(--muted);
 
+  @media (width < 40rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   input { max-width: 24rem; }
   img { width: 8rem; height: 8rem; border-radius: .65rem; object-fit: cover; border: 1px solid var(--border); }
 }
+.item-photo-upload-label {
+  display: grid;
+  gap: .55rem;
+}
+.item-photo-scan {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .4rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border);
+  text-align: center;
+
+  @media (width < 40rem) {
+    padding-left: 0;
+    padding-top: .85rem;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+.item-photo-scan-label { font-size: .78rem; font-weight: 700; }
+.item-photo-scan-hint { max-width: 11rem; font-size: .68rem; color: var(--muted-foreground); }
 .item-photo-error { color: var(--destructive); font-weight: 700; }
 .item-catalog-thumb { width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: .5rem; border: 1px solid var(--border); }
 .item-catalog-photo-empty { color: var(--muted-foreground); font-size: .7rem; white-space: nowrap; }

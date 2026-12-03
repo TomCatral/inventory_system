@@ -163,12 +163,19 @@
       </div>
 
       <div class="item-setup-page-57">
-        <label class="item-photo-upload">
-          <span>Item picture <small>(Optional, max 4 MB)</small></span>
-          <input type="file" accept="image/*" (change)="selectPhoto($event)" />
-          @if (photoData()) { <img [src]="photoData()" alt="Item photo preview" /> }
-          @if (photoError()) { <small class="item-photo-error">{{ photoError() }}</small> }
-        </label>
+        <div class="item-photo-upload">
+          <label class="item-photo-upload-label">
+            <span>Item picture <small>(Optional, max 4 MB)</small></span>
+            <input type="file" accept="image/*" (change)="selectPhoto($event)" />
+            @if (photoData()) { <img [src]="photoData()" alt="Item photo preview" /> }
+            @if (photoError()) { <small class="item-photo-error">{{ photoError() }}</small> }
+          </label>
+          <div class="item-photo-scan">
+            <span class="item-photo-scan-label">Scan item code</span>
+            <app-qr-scan-button (scanned)="applyScannedItemCode($event)" />
+            <small class="item-photo-scan-hint">Scan a QR label to fill the Item Code.</small>
+          </div>
+        </div>
         <label class="item-setup-page-63">
           <span>Item Code <small>(Optional — auto-generated if blank)</small></span>
           <input

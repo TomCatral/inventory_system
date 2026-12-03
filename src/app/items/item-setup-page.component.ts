@@ -220,6 +220,14 @@ export class ItemSetupPageComponent implements OnInit, OnDestroy {
     reader.readAsDataURL(file);
   }
 
+  protected applyScannedItemCode(code: string): void {
+    const value = code.trim().slice(0, 32);
+    if (!value) return;
+    this.form.controls.itemCode.setValue(value);
+    this.form.controls.itemCode.markAsDirty();
+    this.photoError.set('');
+  }
+
   protected askDelete(item: InventoryItem): void {
     this.openActionMenuId.set(null);
     this.deleteTarget.set(item);
