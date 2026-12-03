@@ -295,6 +295,10 @@
   gap: .9rem;
   min-width: 0;
 }
+.item-status-v2-identity > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
 .item-status-v2-identity img,
 .item-status-v2-photo-empty {
   width: 4.4rem;
