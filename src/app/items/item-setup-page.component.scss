@@ -1883,3 +1883,21 @@
     }
   }
 }
+.item-photo-upload {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: .55rem;
+  padding: 1rem;
+  border: 1px dashed var(--border);
+  border-radius: .75rem;
+  background: var(--muted);
+
+  input { max-width: 24rem; }
+  img { width: 8rem; height: 8rem; border-radius: .65rem; object-fit: cover; border: 1px solid var(--border); }
+}
+.item-photo-error { color: var(--destructive); font-weight: 700; }
+.item-catalog-thumb { width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: .5rem; border: 1px solid var(--border); }
+.item-catalog-photo-empty { color: var(--muted-foreground); font-size: .7rem; white-space: nowrap; }
+.item-catalog-qr-cell { min-width: 8rem; text-align: center; }
+.item-catalog-qr-cell small { display: block; margin-top: .25rem; font-size: .62rem; overflow-wrap: anywhere; }
+.item-catalog-detail-photo { width: 4rem; height: 4rem; border-radius: .65rem; object-fit: cover; border: 1px solid var(--border); }

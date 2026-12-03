@@ -17,10 +17,18 @@
     </div>
   </header>
 
-  <nav class="notification-filters" aria-label="Filter notifications">
-    <button type="button" [class.active]="filter() === 'all'" (click)="setFilter('all')">All</button>
-    <button type="button" [class.active]="filter() === 'unread'" (click)="setFilter('unread')">Unread</button>
-  </nav>
+  <div class="notification-toolbar">
+    <nav class="notification-filters" aria-label="Filter notifications">
+      <button type="button" [class.active]="filter() === 'all'" (click)="setFilter('all')">All</button>
+      <button type="button" [class.active]="filter() === 'unread'" (click)="setFilter('unread')">Unread</button>
+    </nav>
+    <div class="notification-search">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+      <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
+        placeholder="Search activity by item, issuer, or reference…" aria-label="Search supply activity history" />
+      <app-qr-scan-button (scanned)="search.set($event)" />
+    </div>
+  </div>
 
   @if (error()) {
     <p role="alert" class="notifications-page-08">{{ error() }}</p>

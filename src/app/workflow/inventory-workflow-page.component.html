@@ -1,4 +1,4 @@
-﻿<section class="inventory-workflow-page-01">
+<section class="inventory-workflow-page-01">
 
   <header class="stock-in-page-02">
     <div>
@@ -70,13 +70,16 @@
         <h2 id="return-items-title">Stock on Hand — Returns</h2>
         <p>Current inventory balances with Old Stock and New Stock. Click any row to expand delivery details and record a return.</p>
       </div>
-      <label class="stock-on-hand-search">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
-        <input type="search" [value]="search()" (input)="search.set(inputValue($event))" placeholder="Search stock on hand..." aria-label="Search stock on hand" />
-        @if (search()) {
-          <button type="button" (click)="search.set('')" aria-label="Clear search">&times;</button>
-        }
-      </label>
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <label class="stock-on-hand-search">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+          <input type="search" [value]="search()" (input)="search.set(inputValue($event))" placeholder="Search QR number, item code, name, or brand..." aria-label="Search item returns by QR number or item details" />
+          @if (search()) {
+            <button type="button" (click)="search.set('')" aria-label="Clear search">&times;</button>
+          }
+        </label>
+        <app-qr-scan-button (scanned)="search.set($event)" />
+      </div>
     </section>
 
     <!-- Expandable Data Table (Stock-In style) -->
@@ -92,10 +95,12 @@
         <table class="app-data-table stock-in-page-36 return-main-table">
           <thead class="stock-in-page-37">
             <tr>
+              <th class="app-qr-col">QR Code</th>
               <th class="stock-in-page-38">Item</th>
               <th class="stock-in-page-39">Brand</th>
               <th class="stock-in-page-40">Stock</th>
               <th>Deliveries &amp; Return</th>
+              <th class="app-photo-col">Photo</th>
             </tr>
           </thead>
           <tbody>
@@ -115,6 +120,14 @@
                 tabindex="0"
                 [attr.aria-expanded]="isExpanded"
               >
+                <!-- QR Code (First Column) -->
+                <td class="app-qr-col">
+                  <div class="app-qr-stack">
+                    <app-qr-code [value]="item.qrCode" [size]="44" />
+                    <small class="app-qr-code-text">{{ item.qrCode }}</small>
+                  </div>
+                </td>
+
                 <!-- Item info -->
                 <td class="stock-in-page-46">
                   <p class="stock-in-page-47">{{ item.itemName }}</p>
@@ -132,7 +145,7 @@
                     @if (currentBal > 0 && batches.length > 0) {
                       <div class="stock-age-breakdown">
                         @if (oldStockQty(item) > 0) {
-                          <span class="badge-stock-old">ðŸ“¦ Old: {{ stockLabel(item, oldStockQty(item)) }}</span>
+                          <span class="badge-stock-old">📦 Old: {{ stockLabel(item, oldStockQty(item)) }}</span>
                         }
                         @if (newStockQty(item) > 0) {
                           <span class="badge-stock-new">✨ New: {{ stockLabel(item, newStockQty(item)) }}</span>
@@ -152,12 +165,21 @@
                     <span class="movement-success">✓ Recorded</span>
                   }
                 </td>
+
+                <!-- Photo (Last Column) -->
+                <td class="app-photo-col">
+                  @if (item.photoData) {
+                    <img class="app-photo-thumb" [src]="item.photoData" [alt]="item.itemName" />
+                  } @else {
+                    <span class="app-photo-empty">No photo</span>
+                  }
+                </td>
               </tr>
 
               <!-- Expanded Delivery Details Panel (exact Stock-In delivery-details design) -->
               @if (isExpanded) {
                 <tr class="supplier-details-row">
-                  <td colspan="4">
+                  <td colspan="6">
                     <div class="supplier-details-panel">
                       <div class="supplier-details-heading">
                         <div>

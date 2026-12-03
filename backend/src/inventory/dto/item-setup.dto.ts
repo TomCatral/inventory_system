@@ -32,6 +32,11 @@ export class ItemSetupDto {
   @MaxLength(120)
   brand?: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(6000000)
+  photoData?: string;
+
   @IsEnum(ItemCategory)
   category!: ItemCategory;
 

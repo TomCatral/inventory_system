@@ -8,6 +8,8 @@ import { forkJoin, interval } from 'rxjs';
 import { InventoryService, type GoodsReceiptRecord, type InventoryItem, type StockBatch, type StockItem } from '../services/inventory.service';
 import { ItemSetupPageComponent } from '../items/item-setup-page.component';
 import { AuthService } from '../Auth/auth.service';
+import { QrCodeComponent } from '../shared/components/qr-code/qr-code.component';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 
 type DeliveryDetails = {
   supplier: string;
@@ -38,7 +40,7 @@ type ReceiptGroup = { delivery: DeliveryDetails; items: PostingLine[] };
 @Component({
   selector: 'app-stock-in-page',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, DatePipe, RouterLink, ItemSetupPageComponent],
+  imports: [FormsModule, DecimalPipe, DatePipe, RouterLink, ItemSetupPageComponent, QrCodeComponent, QrScanButtonComponent],
   templateUrl: './stock-in-page.component.html',
   styleUrl: './stock-in-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +71,7 @@ export class StockInPageComponent {
   readonly expandedSupplierRowId = signal<number | null>(null);
   readonly postingReceipt = signal(false);
   readonly receiptMessage = signal('');
+  readonly photoUploadingId = signal<number | null>(null);
   readonly postedReceipts = signal<GoodsReceiptRecord[]>([]);
   readonly batchMap = signal<Record<number, StockBatch[]>>({});
   readonly delivery = signal<DeliveryDetails>({
@@ -113,6 +116,56 @@ export class StockInPageComponent {
 
   catalogChanged(): void {
     this.load();
+  }
+
+  uploadCatalogPhoto(item: InventoryItem, event: Event): void {
+    event.stopPropagation();
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.errorMsg.set('Please select a valid image file.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      this.errorMsg.set('Item photo must be 4 MB or smaller.');
+      input.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const photoData = typeof reader.result === 'string' ? reader.result : '';
+      if (!photoData) return;
+      this.photoUploadingId.set(item.id);
+      this.errorMsg.set('');
+      this.svc.updateItem(item.id, {
+        itemCode: item.itemCode ?? undefined,
+        itemName: item.itemName,
+        description: item.description ?? '',
+        brand: item.brand ?? '',
+        category: item.category,
+        purchaseUom: item.purchaseUom,
+        distributionUom: item.distributionUom,
+        conversionFactor: Number(item.conversionFactor),
+        reorderLevel: Number(item.reorderLevel),
+        status: item.status,
+        photoData,
+      }).subscribe({
+        next: (updated) => {
+          this.items.update((rows) => rows.map((row) => row.id === item.id ? { ...row, ...updated } : row));
+          this.photoUploadingId.set(null);
+          this.receiptMessage.set(`${item.itemName} photo updated.`);
+        },
+        error: (error: unknown) => {
+          this.photoUploadingId.set(null);
+          this.errorMsg.set(this.errMsg(error));
+        },
+      });
+    };
+    reader.onerror = () => this.errorMsg.set('Unable to read the selected photo.');
+    reader.readAsDataURL(file);
+    input.value = '';
   }
 
   private loadReceipts(): void {
@@ -177,6 +230,7 @@ export class StockInPageComponent {
     if (!query) return this.items();
     return this.items().filter((item) =>
       item.itemName.toLowerCase().includes(query) ||
+      item.qrCode.toLowerCase().includes(query) ||
       (item.itemCode || '').toLowerCase().includes(query) ||
       (item.brand || '').toLowerCase().includes(query) ||
       item.category.toLowerCase().includes(query),
@@ -193,6 +247,7 @@ export class StockInPageComponent {
       (!this.selectedCategory() || item.category === this.selectedCategory()) &&
       (!query ||
         item.itemName.toLowerCase().includes(query) ||
+        item.qrCode.toLowerCase().includes(query) ||
         (item.itemCode || '').toLowerCase().includes(query) ||
         (item.brand || '').toLowerCase().includes(query))
     );

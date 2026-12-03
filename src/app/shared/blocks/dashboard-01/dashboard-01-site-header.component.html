@@ -8,6 +8,19 @@
       <p class="dashboard-01-site-header-06">{{ sectionTitle() }}</p>
       <h1 class="dashboard-01-site-header-07">{{ pageTitle() }}</h1>
     </div>
+    <form class="header-item-search" (submit)="lookupItem($event)">
+      <input type="search" [value]="itemQuery()" (input)="itemQuery.set($any($event.target).value)"
+        placeholder="Item name, code, or QR number…" aria-label="Search inventory item or QR number" />
+      <button type="submit" class="header-search-icon" [disabled]="itemLookupLoading()" aria-label="Search item" title="Search item">
+        @if (itemLookupLoading()) { <span class="header-search-spinner"></span> } @else {
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        }
+      </button>
+      <button type="button" class="header-scan-button" (click)="startScanner()" aria-label="Scan QR code" title="Scan QR code">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h3v3H8zM14 8h2v2h-2zM8 14h2v2H8zM13 13h3v3h-3z"></path></svg>
+      </button>
+      @if (itemLookupError()) { <span class="header-search-error" role="alert">{{ itemLookupError() }}</span> }
+    </form>
     <div class="dashboard-01-site-header-08">
       <time class="dashboard-01-site-header-09">{{ today }}</time>
       <button type="button" class="app-icon-button" [attr.aria-label]="isDark() ? 'Switch to light mode' : 'Switch to dark mode'" [title]="isDark() ? 'Light mode' : 'Dark mode'" (click)="toggleTheme()">
@@ -32,3 +45,241 @@
   (closed)="drawerOpen.set(false)"
   (changed)="loadUnread()"
 />
+
+@if (scannerOpen()) {
+<div class="item-lookup-backdrop" role="dialog" aria-modal="true" aria-label="Scan item QR code">
+  <section class="scanner-panel">
+    <header><h2>Scan item QR code</h2><button type="button" (click)="stopScanner()" aria-label="Close scanner">×</button></header>
+    <video #scannerVideo playsinline muted></video>
+    <p>Place the printed item QR code inside the camera view.</p>
+  </section>
+</div>
+}
+
+<!-- Previous item-status layout retained temporarily for reference.
+@if (itemStatus(); as item) {
+<div class="item-lookup-backdrop" role="dialog" aria-modal="true" aria-labelledby="item-status-title" (click)="closeItemStatus()">
+  <section class="item-status-modal" (click)="$event.stopPropagation()">
+    <header class="item-status-header">
+      <div class="item-status-identity">
+        @if (item.photoData) { <img [src]="item.photoData" [alt]="item.itemName" /> }
+        @else { <div class="item-status-photo-empty">No photo</div> }
+        <div><span>Inventory item status</span><h2 id="item-status-title">{{ item.itemName }}</h2><p>Item / QR No. {{ item.itemCode || item.qrCode }}</p></div>
+      </div>
+      <app-qr-code [value]="item.qrCode" [size]="92" />
+      <button type="button" class="item-status-close" (click)="closeItemStatus()" aria-label="Close item status">×</button>
+    </header>
+    <div class="item-status-metrics">
+      <div><span>Available stock</span><strong>{{ item.stockSummary.total }} {{ item.distributionUom }}</strong></div>
+      <div><span>New stock</span><strong>{{ item.stockSummary.new }} {{ item.distributionUom }}</strong></div>
+      <div><span>Old stock</span><strong>{{ item.stockSummary.old }} {{ item.distributionUom }}</strong></div>
+      <div><span>Currently borrowed</span><strong>{{ item.activeBorrowers.length }}</strong></div>
+      <div><span>Issued assignments</span><strong>{{ item.activeAssignments.length }}</strong></div>
+    </div>
+    <div class="item-status-sections">
+      <section><h3>Currently borrowed</h3>
+        @for (entry of item.activeBorrowers; track entry.id) {
+          <p><strong>{{ entry.borrowerName }}</strong><span>{{ entry.quantity }} {{ entry.baseUom }} · {{ entry.borrowedAt | date:'mediumDate' }} · Did not yet return</span></p>
+        } @empty { <p class="item-status-empty">No active borrower.</p> }
+      </section>
+      <section><h3>Issued to employees</h3>
+        @for (entry of item.activeAssignments; track entry.id) {
+          <p><strong>{{ entry.recipientName }}</strong><span>{{ entry.remainingQuantity }} {{ item.distributionUom }} · {{ entry.createdAt | date:'mediumDate' }}</span></p>
+        } @empty { <p class="item-status-empty">No active assignment.</p> }
+      </section>
+      <section class="item-status-wide"><h3>Delivery and batch history</h3>
+        @for (batch of item.stockItems; track batch.id) {
+          <p>
+            <strong>{{ batch.stockNumber }} · {{ batch.stockClassification || 'NEW' }}</strong>
+            <span>Supplier: {{ batch.supplier || 'Not recorded' }} · Delivered by: {{ batch.deliveredBy || 'Not recorded' }}</span>
+            <span>Received: {{ batch.quantity }} {{ batch.unitOfMeasurement }} · Remaining: {{ batch.remainingQuantity || batch.quantity }} · {{ batch.deliveryDate | date:'mediumDate' }} · Expiry: {{ batch.expirationDate ? (batch.expirationDate | date:'mediumDate') : 'None' }}</span>
+            <span>Received by: {{ batch.goodsReceipt?.receivedByName || batch.goodsReceipt?.receivedByEmpNo || 'Not recorded' }} · Ref: {{ batch.deliveryReference || batch.goodsReceipt?.receiptNumber || '—' }}</span>
+          </p>
+        } @empty { <p class="item-status-empty">No delivery batch recorded.</p> }
+      </section>
+      <section class="item-status-wide"><h3>Borrowing history</h3>
+        @for (entry of item.borrowHistory; track entry.id) {
+          <p>
+            <strong>{{ entry.borrowerName }} · {{ entry.status === 'RETURNED' ? 'Returned' : 'Did not yet return' }}</strong>
+            <span>{{ entry.quantity }} {{ entry.baseUom }} · Borrowed {{ entry.borrowedAt | date:'mediumDate' }}<ng-container>@if (entry.returnedAt) { · Returned {{ entry.returnedAt | date:'mediumDate' }} }</ng-container></span>
+            <span>Control: {{ entry.referenceNumber }} · Condition: {{ entry.conditionAtBorrow || 'Not recorded' }} · Issued by: {{ entry.issuedByName || entry.issuedByEmpNo }} · Purpose: {{ entry.purpose || '—' }}</span>
+          </p>
+        } @empty { <p class="item-status-empty">No borrowing history.</p> }
+      </section>
+      <section class="item-status-wide"><h3>Employee issuance and transfer history</h3>
+        @for (entry of item.assignmentHistory; track entry.id) {
+          <p>
+            <strong>{{ entry.recipientName }} · {{ entry.status }}</strong>
+            <span>Issued: {{ entry.quantity }} {{ item.distributionUom }} · Remaining with employee: {{ entry.remainingQuantity }} · {{ entry.createdAt | date:'medium' }}</span>
+            <span>Employee no: {{ entry.recipientEmpNo }} · Issued by: {{ entry.issuedByEmpNo }} · Reference: {{ entry.referenceNumber || '—' }}</span>
+            @if (entry.transfers?.[0]; as transfer) {
+              <span>Latest transfer: {{ transfer.transferType.replaceAll('_', ' ') }} · {{ transfer.quantity }} · To: {{ transfer.toName || transfer.toEmpNo || 'Inventory admin' }}</span>
+            }
+          </p>
+        } @empty { <p class="item-status-empty">No employee issuance history.</p> }
+      </section>
+      <section class="item-status-wide"><h3>Inventory movement ledger</h3>
+        @for (movement of item.movements; track movement.id) {
+          <p>
+            <strong>{{ movement.movementType.replaceAll('_', ' ') }} · {{ movement.quantityEntered }} {{ movement.enteredUom }}</strong>
+            <span>Balance after: {{ movement.balanceAfter }} {{ item.distributionUom }} · {{ movement.createdAt | date:'medium' }}</span>
+            <span>Processed by: {{ movement.employeeName || movement.employeeNumber }} · {{ movement.note || 'No remarks' }}</span>
+          </p>
+        } @empty { <p class="item-status-empty">No inventory movement recorded.</p> }
+      </section>
+    </div>
+  </section>
+</div>
+}
+-->
+
+@if (itemStatus(); as item) {
+<div class="item-status-v2-backdrop" role="dialog" aria-modal="true" aria-labelledby="item-status-v2-title" (click)="closeItemStatus()">
+  <section class="item-status-v2-modal" (click)="$event.stopPropagation()">
+    <header class="item-status-v2-header">
+      <div class="item-status-v2-identity">
+        @if (item.photoData) { <img [src]="item.photoData" [alt]="item.itemName" /> }
+        @else { <div class="item-status-v2-photo-empty">No photo</div> }
+        <div>
+          <span class="item-status-v2-eyebrow">Inventory item status</span>
+          <h2 id="item-status-v2-title">{{ item.itemName }}</h2>
+          <div class="item-status-v2-meta">
+            <code>{{ item.itemCode || item.qrCode }}</code>
+            <span>{{ item.category.replaceAll('_', ' ') }}</span>
+            @if (item.brand) { <span>{{ item.brand }}</span> }
+          </div>
+        </div>
+      </div>
+      <div class="item-status-v2-code"><app-qr-code [value]="item.qrCode" [size]="76" /><small>Scan item code</small></div>
+      <button type="button" class="item-status-v2-close" (click)="closeItemStatus()" aria-label="Close item status">&times;</button>
+    </header>
+
+    <div class="item-status-v2-health" [class.is-empty]="+item.stockSummary.total <= 0">
+      <span class="health-dot"></span>
+      <div>
+        <strong>{{ +item.stockSummary.total > 0 ? 'Available in inventory' : 'Currently out of stock' }}</strong>
+        <small>{{ +item.stockSummary.total > 0 ? item.stockSummary.total + ' ' + item.distributionUom + ' ready for use or issuance.' : 'There is no available balance for this item.' }}</small>
+      </div>
+    </div>
+
+    <div class="item-status-v2-metrics">
+      <div class="primary"><span>Available</span><strong>{{ item.stockSummary.total }}</strong><small>{{ item.distributionUom }}</small></div>
+      <div><span>New stock</span><strong>{{ item.stockSummary.new }}</strong><small>{{ item.distributionUom }}</small></div>
+      <div><span>Old stock</span><strong>{{ item.stockSummary.old }}</strong><small>{{ item.distributionUom }}</small></div>
+      <div><span>Borrowed now</span><strong>{{ item.activeBorrowers.length }}</strong><small>{{ item.activeBorrowers.length === 1 ? 'record' : 'records' }}</small></div>
+      <div><span>With employees</span><strong>{{ item.activeAssignments.length }}</strong><small>{{ item.activeAssignments.length === 1 ? 'assignment' : 'assignments' }}</small></div>
+    </div>
+
+    <nav class="item-status-v2-tabs" aria-label="Item status sections">
+      <button type="button" [class.active]="itemStatusTab() === 'overview'" (click)="itemStatusTab.set('overview')">Overview</button>
+      <button type="button" [class.active]="itemStatusTab() === 'deliveries'" (click)="itemStatusTab.set('deliveries')">Deliveries <span>{{ item.stockItems.length }}</span></button>
+      <button type="button" [class.active]="itemStatusTab() === 'borrowing'" (click)="itemStatusTab.set('borrowing')">Borrowing <span>{{ item.borrowHistory.length }}</span></button>
+      <button type="button" [class.active]="itemStatusTab() === 'issuance'" (click)="itemStatusTab.set('issuance')">Issuance <span>{{ item.assignmentHistory.length }}</span></button>
+      <button type="button" [class.active]="itemStatusTab() === 'movements'" (click)="itemStatusTab.set('movements')">Movements <span>{{ item.movements.length }}</span></button>
+    </nav>
+
+    <div class="item-status-v2-content">
+      @switch (itemStatusTab()) {
+        @case ('overview') {
+          <div class="item-status-v2-overview">
+            <section class="current-card">
+              <div class="section-heading"><div><span>Current activity</span><h3>Currently borrowed</h3></div><b>{{ item.activeBorrowers.length }}</b></div>
+              @for (entry of item.activeBorrowers; track entry.id) {
+                <article class="person-row">
+                  <div class="person-avatar">{{ entry.borrowerName.charAt(0) }}</div>
+                  <div><strong>{{ entry.borrowerName }}</strong><small>{{ entry.quantity }} {{ entry.baseUom }} · Since {{ entry.borrowedAt | date:'mediumDate' }}</small></div>
+                  <span class="status-pill warning">Not yet returned</span>
+                </article>
+              } @empty { <div class="friendly-empty"><span>✓</span><div><strong>No active borrower</strong><small>All borrowed units have been returned.</small></div></div> }
+            </section>
+            <section class="current-card">
+              <div class="section-heading"><div><span>Current activity</span><h3>Issued to employees</h3></div><b>{{ item.activeAssignments.length }}</b></div>
+              @for (entry of item.activeAssignments; track entry.id) {
+                <article class="person-row">
+                  <div class="person-avatar">{{ entry.recipientName.charAt(0) }}</div>
+                  <div><strong>{{ entry.recipientName }}</strong><small>{{ entry.remainingQuantity }} {{ item.distributionUom }} remaining · {{ entry.createdAt | date:'mediumDate' }}</small></div>
+                  <span class="status-pill active">Active</span>
+                </article>
+              } @empty { <div class="friendly-empty"><span>✓</span><div><strong>No active assignment</strong><small>No units are currently assigned to an employee.</small></div></div> }
+            </section>
+          </div>
+          <div class="item-status-v2-help">Choose a tab above to view the complete history for this item.</div>
+        }
+
+        @case ('deliveries') {
+          <section class="history-section">
+            <div class="section-heading"><div><span>Stock source</span><h3>Delivery and batch history</h3></div></div>
+            @for (batch of item.stockItems; track batch.id) {
+              <article class="history-card">
+                <div class="history-card-top"><div><strong>{{ batch.stockNumber }}</strong><small>{{ batch.deliveryDate | date:'mediumDate' }}</small></div><span class="status-pill" [class.old]="batch.stockClassification === 'OLD'">{{ batch.stockClassification || 'NEW' }} STOCK</span></div>
+                <dl>
+                  <div><dt>Supplier</dt><dd>{{ batch.supplier || 'Not recorded' }}</dd></div>
+                  <div><dt>Delivered by</dt><dd>{{ batch.deliveredBy || 'Not recorded' }}</dd></div>
+                  <div><dt>Received</dt><dd>{{ batch.quantity }} {{ batch.unitOfMeasurement }}</dd></div>
+                  <div><dt>Remaining</dt><dd>{{ batch.remainingQuantity || batch.quantity }} {{ batch.unitOfMeasurement }}</dd></div>
+                  <div><dt>Received by</dt><dd>{{ batch.goodsReceipt?.receivedByName || batch.goodsReceipt?.receivedByEmpNo || 'Not recorded' }}</dd></div>
+                  <div><dt>Reference</dt><dd>{{ batch.deliveryReference || batch.goodsReceipt?.receiptNumber || '—' }}</dd></div>
+                  <div><dt>Expiration</dt><dd>{{ batch.expirationDate ? (batch.expirationDate | date:'mediumDate') : 'No expiration' }}</dd></div>
+                </dl>
+              </article>
+            } @empty { <div class="friendly-empty large"><span>i</span><div><strong>No delivery recorded</strong><small>Delivery details will appear here after stock-in.</small></div></div> }
+          </section>
+        }
+
+        @case ('borrowing') {
+          <section class="history-section">
+            <div class="section-heading"><div><span>Accountability</span><h3>Borrowing history</h3></div></div>
+            @for (entry of item.borrowHistory; track entry.id) {
+              <article class="history-card">
+                <div class="history-card-top"><div><strong>{{ entry.borrowerName }}</strong><small>{{ entry.referenceNumber }}</small></div><span class="status-pill" [class.active]="entry.status === 'RETURNED'" [class.warning]="entry.status !== 'RETURNED'">{{ entry.status === 'RETURNED' ? 'Returned' : 'Not yet returned' }}</span></div>
+                <dl>
+                  <div><dt>Quantity</dt><dd>{{ entry.quantity }} {{ entry.baseUom }}</dd></div>
+                  <div><dt>Borrowed</dt><dd>{{ entry.borrowedAt | date:'medium' }}</dd></div>
+                  <div><dt>Returned</dt><dd>{{ entry.returnedAt ? (entry.returnedAt | date:'medium') : 'Pending' }}</dd></div>
+                  <div><dt>Condition</dt><dd>{{ entry.conditionAtBorrow || 'Not recorded' }}</dd></div>
+                  <div><dt>Issued by</dt><dd>{{ entry.issuedByName || entry.issuedByEmpNo }}</dd></div>
+                  <div class="wide"><dt>Purpose</dt><dd>{{ entry.purpose || 'No purpose recorded' }}</dd></div>
+                </dl>
+              </article>
+            } @empty { <div class="friendly-empty large"><span>i</span><div><strong>No borrowing history</strong><small>This item has not been borrowed.</small></div></div> }
+          </section>
+        }
+
+        @case ('issuance') {
+          <section class="history-section">
+            <div class="section-heading"><div><span>Employee custody</span><h3>Issuance and transfer history</h3></div></div>
+            @for (entry of item.assignmentHistory; track entry.id) {
+              <article class="history-card">
+                <div class="history-card-top"><div><strong>{{ entry.recipientName }}</strong><small>{{ entry.recipientEmpNo }}</small></div><span class="status-pill" [class.active]="entry.status === 'ACTIVE'">{{ entry.status }}</span></div>
+                <dl>
+                  <div><dt>Issued</dt><dd>{{ entry.quantity }} {{ item.distributionUom }}</dd></div>
+                  <div><dt>Still with employee</dt><dd>{{ entry.remainingQuantity }} {{ item.distributionUom }}</dd></div>
+                  <div><dt>Date issued</dt><dd>{{ entry.createdAt | date:'medium' }}</dd></div>
+                  <div><dt>Issued by</dt><dd>{{ entry.issuedByEmpNo }}</dd></div>
+                  <div><dt>Reference</dt><dd>{{ entry.referenceNumber || '—' }}</dd></div>
+                  @if (entry.transfers?.[0]; as transfer) { <div class="wide"><dt>Latest transfer</dt><dd>{{ transfer.transferType.replaceAll('_', ' ') }} · {{ transfer.quantity }} · To {{ transfer.toName || transfer.toEmpNo || 'Inventory admin' }}</dd></div> }
+                </dl>
+              </article>
+            } @empty { <div class="friendly-empty large"><span>i</span><div><strong>No issuance history</strong><small>This item has not been assigned to an employee.</small></div></div> }
+          </section>
+        }
+
+        @case ('movements') {
+          <section class="history-section">
+            <div class="section-heading"><div><span>Audit trail</span><h3>Inventory movement ledger</h3></div></div>
+            <div class="movement-timeline">
+              @for (movement of item.movements; track movement.id) {
+                <article><span class="timeline-marker"></span><div class="timeline-content">
+                  <div class="history-card-top"><div><strong>{{ movement.movementType.replaceAll('_', ' ') }}</strong><small>{{ movement.createdAt | date:'medium' }}</small></div><strong class="movement-quantity">{{ movement.quantityEntered }} {{ movement.enteredUom }}</strong></div>
+                  <p>Balance after transaction: <strong>{{ movement.balanceAfter }} {{ item.distributionUom }}</strong></p>
+                  <small>Processed by {{ movement.employeeName || movement.employeeNumber }} · {{ movement.note || 'No remarks' }}</small>
+                </div></article>
+              } @empty { <div class="friendly-empty large"><span>i</span><div><strong>No stock movement</strong><small>Inventory transactions will appear here.</small></div></div> }
+            </div>
+          </section>
+        }
+      }
+    </div>
+  </section>
+</div>
+}

@@ -1,6 +1,8 @@
-﻿import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { QrCodeComponent } from '../shared/components/qr-code/qr-code.component';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 
 import { AuthService } from '../Auth/auth.service';
 import {
@@ -29,7 +31,7 @@ const QUANTITY_FORMATTER = new Intl.NumberFormat('en-PH', { maximumFractionDigit
 @Component({
   selector: 'app-item-setup-page',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, QrCodeComponent, QrScanButtonComponent],
   templateUrl: './item-setup-page.component.html',
   styleUrl: './item-setup-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +52,7 @@ export class ItemSetupPageComponent implements OnInit, OnDestroy {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly deletingId = signal<number | null>(null);
+  protected readonly openActionMenuId = signal<number | null>(null);
   protected readonly deleteTarget = signal<InventoryItem | null>(null);
   protected readonly confirmingDeleteId = signal<number | null>(null);
   protected readonly errorMessage = signal('');
@@ -58,6 +61,8 @@ export class ItemSetupPageComponent implements OnInit, OnDestroy {
   protected readonly categoryFilter = signal('');
   protected readonly statusFilter = signal('');
   protected readonly conversionMode = signal<'SAME' | 'PACK'>('SAME');
+  protected readonly photoData = signal('');
+  protected readonly photoError = signal('');
   protected readonly canManage = computed(() =>
     this.auth.inventoryRole() === 'ADMIN' ||
     this.auth.inventoryRole() === 'SUPERADMIN');
@@ -164,11 +169,14 @@ export class ItemSetupPageComponent implements OnInit, OnDestroy {
       status: 'ACTIVE',
     });
     this.errorMessage.set('');
+    this.photoData.set('');
+    this.photoError.set('');
     this.conversionMode.set('SAME');
     this.showForm.set(true);
   }
 
   protected edit(item: InventoryItem): void {
+    this.openActionMenuId.set(null);
     this.selected.set(null);
     this.editingId.set(item.id);
     this.form.reset({
@@ -184,6 +192,8 @@ export class ItemSetupPageComponent implements OnInit, OnDestroy {
       status: item.status,
     });
     this.errorMessage.set('');
+    this.photoData.set(item.photoData ?? '');
+    this.photoError.set('');
     this.conversionMode.set(
       item.purchaseUom.toLowerCase() === item.distributionUom.toLowerCase() && Number(item.conversionFactor) === 1
         ? 'SAME'
@@ -197,7 +207,21 @@ export class ItemSetupPageComponent implements OnInit, OnDestroy {
     this.editingId.set(null);
   }
 
+  protected selectPhoto(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    this.photoError.set('');
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { this.photoError.set('Please select an image file.'); return; }
+    if (file.size > 4 * 1024 * 1024) { this.photoError.set('Item photo must be 4 MB or smaller.'); return; }
+    const reader = new FileReader();
+    reader.onload = () => this.photoData.set(String(reader.result ?? ''));
+    reader.onerror = () => this.photoError.set('Unable to read the selected image.');
+    reader.readAsDataURL(file);
+  }
+
   protected askDelete(item: InventoryItem): void {
+    this.openActionMenuId.set(null);
     this.deleteTarget.set(item);
     this.confirmingDeleteId.set(item.id);
     this.errorMessage.set('');
@@ -207,6 +231,17 @@ export class ItemSetupPageComponent implements OnInit, OnDestroy {
   protected cancelDelete(): void {
     this.confirmingDeleteId.set(null);
     this.deleteTarget.set(null);
+  }
+
+  protected toggleActionMenu(itemId: number, event: Event): void {
+    event.stopPropagation();
+    this.cancelDelete();
+    this.openActionMenuId.update((current) => current === itemId ? null : itemId);
+  }
+
+  @HostListener('document:click')
+  protected closeActionMenu(): void {
+    this.openActionMenuId.set(null);
   }
 
   protected deleteItem(item: InventoryItem): void {
@@ -300,6 +335,7 @@ export class ItemSetupPageComponent implements OnInit, OnDestroy {
     const request: ItemSetupRequest = {
       ...value,
       itemCode: value.itemCode.trim() || undefined,
+      photoData: this.photoData(),
       itemName: value.itemName.trim(),
       description: value.description.trim(),
       purchaseUom,

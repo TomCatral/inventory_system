@@ -2102,3 +2102,58 @@
   }
 }
 
+.report-item-photo { width: 3.5rem; height: 3.5rem; border-radius: .4rem; object-fit: cover; border: 1px solid var(--border); }
+.report-item-qr { display: grid; justify-items: center; min-width: 5rem; }
+.report-item-qr small { max-width: 7rem; margin-top: .2rem; font-size: .58rem; overflow-wrap: anywhere; text-align: center; }
+@media print {
+  .report-item-photo { width: 16mm; height: 16mm; }
+  .report-item-qr small { font-size: 6pt; }
+}
+
+.report-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.85rem 0 1rem;
+
+  .report-search {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+.borrowed-report-view .report-search-bar {
+  width: min(100%, 33rem);
+  margin: 0.85rem 1.15rem;
+
+  .report-search {
+    width: auto;
+    margin: 0;
+  }
+}
+
+.activity-main.activity-main-with-assets {
+  grid-template-columns: auto minmax(12rem, 1.2fr) repeat(3, minmax(9rem, 1fr)) minmax(15rem, 1.5fr) auto;
+}
+
+.activity-qr,
+.activity-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.25rem;
+}
+
+@media (max-width: 1100px) {
+  .activity-main.activity-main-with-assets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  .report-search-bar {
+    display: none !important;
+  }
+}
+.inventory-report-page-31:has(.app-qr-col) { min-width: 82rem; }

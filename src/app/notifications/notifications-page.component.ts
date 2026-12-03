@@ -1,8 +1,9 @@
-﻿import { DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { InventoryService, type AppNotification } from '../services/inventory.service';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 
 type NotificationTone = 'approved' | 'rejected' | 'pending' | 'info';
 type NotificationFilter = 'all' | 'unread';
@@ -10,7 +11,7 @@ type NotificationFilter = 'all' | 'unread';
 @Component({
   selector: 'app-notifications-page',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, QrScanButtonComponent],
   templateUrl: './notifications-page.component.html',
   styleUrl: './notifications-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +24,7 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly filter = signal<NotificationFilter>('all');
+  protected readonly search = signal('');
 
   constructor() {
     this.pollInterval = setInterval(() => {
@@ -78,9 +80,13 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
 
   protected filteredNotifications(): AppNotification[] {
     const filter = this.filter();
-    if (filter === 'all') return this.notifications();
-    if (filter === 'unread') return this.unread();
-    return this.notifications();
+    const q = this.search().trim().toLowerCase();
+    const list = filter === 'unread' ? this.unread() : this.notifications();
+    if (!q) return list;
+    return list.filter((n) =>
+      n.message.toLowerCase().includes(q) ||
+      this.refCode(n).toLowerCase().includes(q),
+    );
   }
 
 

@@ -25,13 +25,15 @@
   }
 
   <!-- Search -->
-  <div class="stock-request-page-09">
+  <div class="stock-request-page-09" style="display:flex;align-items:center;gap:0.45rem;">
     <svg class="stock-request-page-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1116.65 16.65z"/>
     </svg>
     <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
-      placeholder="Search item name, brand or category…"
+      placeholder="Search by QR number, item code, name, brand or category…"
+      aria-label="Search supply request items by QR or item details"
       class="stock-request-page-11" />
+    <app-qr-scan-button (scanned)="search.set($event)" />
   </div>
 
   <!-- Items table -->
@@ -44,12 +46,14 @@
       <table class="app-data-table stock-request-page-15">
         <thead class="stock-request-page-16">
           <tr>
+            <th class="app-qr-col">QR Code</th>
             <th class="stock-request-page-17">Item</th>
             <th class="stock-request-page-18">Brand</th>
             <th class="stock-request-page-19">Stock</th>
             <th class="stock-request-page-20">Qty to Request</th>
             <th class="stock-request-page-21">Note (optional)</th>
             <th class="stock-request-page-22">Action</th>
+            <th class="app-photo-col">Photo</th>
           </tr>
         </thead>
         <tbody>
@@ -59,6 +63,12 @@
             @let isDone = doneId() === item.id;
             <tr class="stock-request-page-23"
                 [class.stock-request-page-state-06]="isDone" [class.stock-request-page-state-07]="isDone">
+              <td class="app-qr-col">
+                <div class="app-qr-stack">
+                  <app-qr-code [value]="item.qrCode" [size]="48" />
+                  <small class="app-qr-code-text">{{ item.qrCode }}</small>
+                </div>
+              </td>
               <td class="stock-request-page-24">
                 <p class="stock-request-page-25">{{ item.itemName }}</p>
                 <span class="entity-code">{{ item.itemCode || ('ITM-' + item.id) }}</span>
@@ -105,6 +115,13 @@
                     class="stock-request-page-37">
                     @if (isSaving) { Sending… } @else { Request }
                   </button>
+                }
+              </td>
+              <td class="app-photo-col">
+                @if (item.photoData) {
+                  <img class="app-photo-thumb" [src]="item.photoData" [alt]="item.itemName" />
+                } @else {
+                  <span class="app-photo-empty">No photo</span>
                 }
               </td>
             </tr>

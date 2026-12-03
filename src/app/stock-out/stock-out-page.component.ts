@@ -11,6 +11,8 @@ import {
   type StockBatch,
 } from '../services/inventory.service';
 import { EmployeePickerComponent } from '../shared/components/employee-picker/employee-picker.component';
+import { QrCodeComponent } from '../shared/components/qr-code/qr-code.component';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 import { forkJoin, interval } from 'rxjs';
 
 type IssueLine = {
@@ -27,7 +29,7 @@ type StockOutDraft = { lines: IssueLine[] };
 @Component({
   selector: 'app-stock-out-page',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, RouterLink, EmployeePickerComponent],
+  imports: [FormsModule, DecimalPipe, RouterLink, EmployeePickerComponent, QrCodeComponent, QrScanButtonComponent],
   templateUrl: './stock-out-page.component.html',
   styleUrl: './stock-out-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,6 +126,8 @@ export class StockOutPageComponent {
     if (!q) return this.items();
     return this.items().filter(i =>
       i.itemName.toLowerCase().includes(q) ||
+      i.qrCode.toLowerCase().includes(q) ||
+      (i.itemCode ?? '').toLowerCase().includes(q) ||
       (i.brand ?? '').toLowerCase().includes(q) ||
       i.category.toLowerCase().includes(q)
     );

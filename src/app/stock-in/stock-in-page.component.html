@@ -219,9 +219,10 @@
       <label class="stock-on-hand-search">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
         <input type="search" [value]="stockSearch()" (input)="stockSearch.set($any($event.target).value)"
-          placeholder="Search stock on hand..." aria-label="Search stock on hand" />
+          placeholder="Search item code, name, or QR number..." aria-label="Search stock on hand by QR number, item code, or name" />
         @if (stockSearch()) { <button type="button" (click)="stockSearch.set('')" aria-label="Clear stock search">&times;</button> }
       </label>
+      <app-qr-scan-button (scanned)="stockSearch.set($event)" />
       <button type="button" class="stock-on-hand-print" [disabled]="loading() || receiptLines.length === 0" (click)="printStockOnHand()">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
         Print
@@ -247,10 +248,12 @@
     <table class="app-data-table stock-in-page-36">
       <thead class="stock-in-page-37">
         <tr>
+          <th class="app-qr-col">QR Code</th>
           <th class="stock-in-page-38">Item</th>
           <th class="stock-in-page-39">Brand</th>
           <th class="stock-in-page-40">Stock</th>
           <th>Procurement</th>
+          <th class="app-photo-col">Picture</th>
         </tr>
       </thead>
       <tbody>
@@ -259,6 +262,12 @@
           tabindex="0" [attr.aria-expanded]="expandedSupplierRowId() === item.id"
           (click)="toggleSupplierDetails(item.id, $event)"
           (keydown.enter)="toggleSupplierDetails(item.id)" (keydown.space)="toggleSupplierDetails(item.id); $event.preventDefault()">
+          <td class="app-qr-col">
+            <div class="app-qr-stack">
+              <app-qr-code [value]="item.qrCode" [size]="44" />
+              <small class="app-qr-code-text">{{ item.qrCode }}</small>
+            </div>
+          </td>
           <td class="stock-in-page-46">
             <p class="stock-in-page-47">{{ item.itemName }}</p>
             <span class="entity-code">{{ item.itemCode || ('ITM-' + item.id) }}</span>
@@ -288,10 +297,22 @@
             <small>Reorder level: {{ item.reorderLevel | number:'1.0-3' }} {{ item.purchaseUom }} · {{
               reorderThresholdBase(item) | number:'1.0-3' }} {{ item.distributionUom }}</small>
           </td>
+          <td class="app-photo-col">
+            <label class="stock-photo-upload" title="{{ item.photoData ? 'Replace item photo' : 'Upload item photo' }}" (click)="$event.stopPropagation()">
+              <input type="file" accept="image/*" (change)="uploadCatalogPhoto(item, $event)" />
+              @if (photoUploadingId() === item.id) {
+                <span class="app-photo-empty">Uploading…</span>
+              } @else if (item.photoData) {
+                <img class="app-photo-thumb" [src]="item.photoData" [alt]="item.itemName" />
+              } @else {
+                <span class="app-photo-empty"><b>+</b> Add photo</span>
+              }
+            </label>
+          </td>
         </tr>
         @if (expandedSupplierRowId() === item.id) {
         <tr class="supplier-details-row">
-          <td colspan="4">
+          <td colspan="6">
             <div class="supplier-details-panel">
               <div class="supplier-details-heading">
                 <div><strong>Delivery details</strong><span>Supplier records currently contributing to this stock.</span></div>

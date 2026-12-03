@@ -11,6 +11,8 @@ import {
   type SupplyAssignment,
 } from '../services/inventory.service';
 import { EmployeePickerComponent } from '../shared/components/employee-picker/employee-picker.component';
+import { QrCodeComponent } from '../shared/components/qr-code/qr-code.component';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 
 type SupplyAction = 'return' | 'transfer' | null;
 type SupplyDraft = {
@@ -39,7 +41,7 @@ interface SupplyGroup {
 @Component({
   selector: 'app-my-supplies-page',
   standalone: true,
-  imports: [DatePipe, LowerCasePipe, EmployeePickerComponent],
+  imports: [DatePipe, LowerCasePipe, EmployeePickerComponent, QrCodeComponent, QrScanButtonComponent],
   templateUrl: './my-supplies-page.component.html',
   styleUrl: './my-supplies-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +58,7 @@ export class MySuppliesPageComponent {
   protected readonly expandedItemId = signal<number | null>(null);
   protected readonly batchMap = signal<Record<number, StockBatch[]>>({});
   protected readonly loadingBatches = signal(false);
+  protected readonly search = signal('');
   protected readonly supplyGroups = computed<SupplyGroup[]>(() => {
     const grouped = new Map<number, SupplyAssignment[]>();
     for (const supply of this.supplies()) {
@@ -76,6 +79,18 @@ export class MySuppliesPageComponent {
         remainingLabel: this.issueLabel(representative, String(remainingBase)),
       };
     });
+  });
+  protected readonly filteredSupplyGroups = computed<SupplyGroup[]>(() => {
+    const q = this.search().trim().toLowerCase();
+    const groups = this.supplyGroups();
+    if (!q) return groups;
+    return groups.filter((group) =>
+      group.item.itemName.toLowerCase().includes(q) ||
+      group.item.qrCode.toLowerCase().includes(q) ||
+      (group.item.itemCode ?? '').toLowerCase().includes(q) ||
+      (group.item.brand ?? '').toLowerCase().includes(q) ||
+      group.assignments.some((a) => (a.referenceNumber ?? '').toLowerCase().includes(q)),
+    );
   });
 
   constructor() {

@@ -154,6 +154,7 @@ export class InventoryService {
           ? {
               OR: [
                 { itemCode: { contains: search } },
+                { qrCode: { contains: search } },
                 { itemName: { contains: search } },
                 { brand: { contains: search } },
               ],
@@ -176,6 +177,55 @@ export class InventoryService {
       throw new NotFoundException('Inventory item not found.');
     }
     return item;
+  }
+
+  async getItemStatus(code: string) {
+    const value = code.trim();
+    if (!value) throw new BadRequestException('Enter an item name, item code, or QR number.');
+    const item = await this.prisma.inventoryItem.findFirst({
+      where: {
+        OR: [
+          { qrCode: value },
+          { itemCode: value },
+          { itemName: { contains: value } },
+        ],
+      },
+      include: {
+        balance: true,
+        stockItems: {
+          include: { goodsReceipt: true },
+          orderBy: [{ deliveryDate: 'desc' }, { createdAt: 'desc' }],
+          take: 50,
+        },
+        supplyAssignments: {
+          include: { transfers: { orderBy: { createdAt: 'desc' }, take: 20 } },
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+        },
+        borrowedSupplies: { orderBy: { createdAt: 'desc' }, take: 50 },
+        movements: { orderBy: { createdAt: 'desc' }, take: 30 },
+      },
+    });
+    if (!item) throw new NotFoundException('No inventory item matches that QR number or search text.');
+
+    const oldQuantity = item.stockItems
+      .filter((batch) => batch.stockClassification === 'OLD')
+      .reduce((total, batch) => total.add(batch.remainingQuantity ?? batch.baseQuantity ?? 0), DECIMAL_ZERO);
+    const newQuantity = item.stockItems
+      .filter((batch) => batch.stockClassification !== 'OLD')
+      .reduce((total, batch) => total.add(batch.remainingQuantity ?? batch.baseQuantity ?? 0), DECIMAL_ZERO);
+    return {
+      ...item,
+      stockSummary: {
+        total: item.balance?.quantity ?? DECIMAL_ZERO,
+        old: oldQuantity,
+        new: newQuantity,
+      },
+      activeAssignments: item.supplyAssignments.filter((entry) => entry.status === SupplyAssignmentStatus.ACTIVE),
+      activeBorrowers: item.borrowedSupplies.filter((entry) => entry.status === BorrowedSupplyStatus.PENDING),
+      assignmentHistory: item.supplyAssignments,
+      borrowHistory: item.borrowedSupplies,
+    };
   }
 
   private async resolveEmployeeName(employeeNumber: string): Promise<string | null> {
@@ -314,6 +364,9 @@ export class InventoryService {
       const item = await transaction.inventoryItem.create({
         data: {
           itemCode: trimmedCode,
+          // The catalog item code is also the QR payload, so users only track one number.
+          qrCode: trimmedCode ?? `PENDING-${Date.now()}-${randomInt(100000, 999999)}`,
+          photoData: dto.photoData?.trim() || null,
           itemName: trimmedName,
           description: dto.description?.trim() || null,
           brand: trimmedBrand,
@@ -329,7 +382,7 @@ export class InventoryService {
         ? item
         : await transaction.inventoryItem.update({
             where: { id: item.id },
-            data: { itemCode: this.itemCode(item.id) },
+            data: { itemCode: this.itemCode(item.id), qrCode: this.itemCode(item.id) },
           });
       await transaction.inventoryBalance.create({
         data: { itemId: item.id, quantity: DECIMAL_ZERO },
@@ -383,7 +436,7 @@ export class InventoryService {
     return this.prisma.inventoryItem.update({
       where: { id },
       data: {
-        ...(trimmedCode ? { itemCode: trimmedCode } : {}),
+        ...(trimmedCode ? { itemCode: trimmedCode, qrCode: trimmedCode } : {}),
         itemName: trimmedName,
         description: dto.description?.trim() || null,
         ...(dto.brand === undefined
@@ -394,6 +447,7 @@ export class InventoryService {
         distributionUom: dto.distributionUom.trim(),
         conversionFactor: new Prisma.Decimal(dto.conversionFactor),
         reorderLevel: new Prisma.Decimal(dto.reorderLevel ?? 0),
+        ...(dto.photoData === undefined ? {} : { photoData: dto.photoData?.trim() || null }),
         status: dto.status ?? existing.status,
       },
       include: { balance: true },
@@ -1113,6 +1167,8 @@ export class InventoryService {
           select: {
             itemName: true,
             itemCode: true,
+            qrCode: true,
+            photoData: true,
             purchaseUom: true,
             distributionUom: true,
             conversionFactor: true,
@@ -1304,6 +1360,8 @@ export class InventoryService {
           select: {
             itemCode: true,
             itemName: true,
+            qrCode: true,
+            photoData: true,
             distributionUom: true,
             purchaseUom: true,
             conversionFactor: true,
@@ -1400,6 +1458,8 @@ export class InventoryService {
               select: {
                 itemCode: true,
                 itemName: true,
+                qrCode: true,
+                photoData: true,
                 brand: true,
                 category: true,
                 distributionUom: true,
@@ -1682,9 +1742,12 @@ export class InventoryService {
 
   private serializeBorrowedSupply<
     T extends {
+      referenceNumber: string;
       item: {
         itemName: string;
         itemCode: string | null;
+        qrCode: string;
+        photoData: string | null;
         purchaseUom: string;
         distributionUom: string;
         conversionFactor: Prisma.Decimal;
@@ -1701,10 +1764,12 @@ export class InventoryService {
       ...rest,
       itemName: item?.itemName ?? record.customItemName ?? 'Unnamed item',
       itemCode: item?.itemCode ?? null,
+      qrCode: item?.qrCode ?? record.referenceNumber,
       purchaseUom: item?.purchaseUom ?? displayUom,
       distributionUom: displayUom,
       conversionFactor: item?.conversionFactor ?? new Prisma.Decimal(1),
-      photoData,
+      photoData: photoData ?? item?.photoData ?? null,
+      itemPhotoData: item?.photoData ?? null,
       hasPhoto: Boolean(photoData),
     };
   }

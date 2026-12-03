@@ -81,6 +81,9 @@
           </div>
           <div>
             <div class="item-setup-page-28">
+              @if (item.photoData) {
+                <img class="item-catalog-detail-photo" [src]="item.photoData" [alt]="item.itemName" />
+              }
               <h2 class="item-setup-page-29">{{ item.itemName }}</h2>
               <span class="entity-code">{{ item.itemCode || ('ITM-' + item.id) }}</span>
               @if (item.brand) {
@@ -160,6 +163,12 @@
       </div>
 
       <div class="item-setup-page-57">
+        <label class="item-photo-upload">
+          <span>Item picture <small>(Optional, max 4 MB)</small></span>
+          <input type="file" accept="image/*" (change)="selectPhoto($event)" />
+          @if (photoData()) { <img [src]="photoData()" alt="Item photo preview" /> }
+          @if (photoError()) { <small class="item-photo-error">{{ photoError() }}</small> }
+        </label>
         <label class="item-setup-page-63">
           <span>Item Code <small>(Optional — auto-generated if blank)</small></span>
           <input
@@ -285,7 +294,7 @@
   <section class="item-setup-page-99">
     <!-- Filter Toolbar -->
     <div class="item-setup-page-100">
-      <div class="item-setup-page-101">
+      <div class="item-setup-page-101" style="display:flex;align-items:center;gap:0.45rem;">
         <div class="item-setup-page-102">
           <svg class="item-setup-page-103" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -294,9 +303,10 @@
         <input
           [value]="search()"
           (input)="search.set($any($event.target).value); filterChanged()"
-          placeholder="Search items by code, name, or brand..."
+          placeholder="Search items by QR number, code, name, or brand..."
           class="item-setup-page-104"
         />
+        <app-qr-scan-button (scanned)="search.set($event); filterChanged()" />
       </div>
 
       <select
@@ -343,6 +353,7 @@
         <table class="app-data-table item-setup-page-117">
           <thead>
             <tr>
+              <th class="app-qr-col">QR Code</th>
               <th class="item-setup-page-code-th">Item Code</th>
               <th class="item-setup-page-118">Item Name</th>
               <th class="item-setup-page-119">Brand</th>
@@ -351,11 +362,18 @@
               <th>Receiving / purchase unit</th>
               <th class="item-setup-page-124">Status</th>
               <th class="item-setup-page-125">Actions</th>
+              <th class="app-photo-col">Photo</th>
             </tr>
           </thead>
           <tbody class="item-setup-page-126">
             @for (item of records(); track item.id) {
               <tr class="item-setup-page-127">
+                <td class="app-qr-col">
+                  <div class="app-qr-stack">
+                    <app-qr-code [value]="item.qrCode" [size]="52" />
+                    <small class="app-qr-code-text">{{ item.qrCode }}</small>
+                  </div>
+                </td>
                 <td class="item-setup-page-code-td">
                   <span class="entity-code"><strong>{{ item.itemCode || ('ITM-' + item.id) }}</strong></span>
                 </td>
@@ -408,6 +426,45 @@
                   </span>
                 </td>
                 <td class="item-setup-page-140">
+                  @if (canManage()) {
+                    <div class="item-action-shell" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="item-action-trigger"
+                        [class.is-open]="openActionMenuId() === item.id"
+                        [attr.aria-expanded]="openActionMenuId() === item.id"
+                        [attr.aria-label]="'Actions for ' + item.itemName"
+                        title="Item actions"
+                        (click)="toggleActionMenu(item.id, $event)"
+                      ><span aria-hidden="true">&#8942;</span></button>
+
+                      @if (openActionMenuId() === item.id) {
+                        <div class="item-action-menu" role="menu">
+                          <div class="item-action-menu-title">Item actions</div>
+                          <button type="button" role="menuitem" (click)="edit(item)">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                            <span><strong>Edit item</strong><small>Update item information</small></span>
+                          </button>
+                          <button type="button" role="menuitem" class="danger" [disabled]="deletingId() === item.id" (click)="askDelete(item)">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg>
+                            <span><strong>Delete item</strong><small>Remove from active catalog</small></span>
+                          </button>
+                        </div>
+                      }
+
+                      @if (confirmingDeleteId() === item.id) {
+                        <div class="item-action-confirm" role="alertdialog" aria-label="Confirm delete">
+                          <strong>Delete this item?</strong>
+                          <p>{{ item.itemName }} will be removed from the active catalog. Existing history will stay محفوظ.</p>
+                          <div>
+                            <button type="button" (click)="cancelDelete()">Cancel</button>
+                            <button type="button" class="danger" [disabled]="deletingId() === item.id" (click)="deleteItem(item)">{{ deletingId() === item.id ? 'Deleting...' : 'Delete' }}</button>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                  <!-- Legacy inline actions retained temporarily for reference.
                   <div class="item-setup-page-141">
                     @if (canManage()) {
                       <button
@@ -441,6 +498,14 @@
                         (click)="deleteItem(item)"
                       >{{ deletingId() === item.id ? 'Deleting…' : 'Confirm delete' }}</button>
                     </div>
+                  }
+                  -->
+                </td>
+                <td class="app-photo-col">
+                  @if (item.photoData) {
+                    <img class="app-photo-thumb" [src]="item.photoData" [alt]="item.itemName" />
+                  } @else {
+                    <span class="app-photo-empty">No photo</span>
                   }
                 </td>
               </tr>

@@ -64,6 +64,8 @@ model InventoryRole {
 model InventoryItem {
   id               Int                 @id @default(autoincrement())
   itemCode         String?             @unique @db.VarChar(32)
+  qrCode           String              @unique @db.VarChar(64)
+  photoData        String?             @db.LongText
   itemName         String              @db.VarChar(255)
   description      String?             @db.Text
   brand            String?             @db.VarChar(120)
@@ -85,6 +87,7 @@ model InventoryItem {
 
   @@index([itemName])
   @@index([itemName, brand])
+  @@index([qrCode])
   @@index([category, status])
 }
 

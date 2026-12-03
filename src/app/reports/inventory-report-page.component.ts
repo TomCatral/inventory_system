@@ -5,6 +5,8 @@ import { ActivatedRoute } from '@angular/router';
 import { catchError, forkJoin, interval, of } from 'rxjs';
 import { InventoryService, type InventoryItem, type StockBatch } from '../services/inventory.service';
 import { ItemSetupPageComponent } from '../items/item-setup-page.component';
+import { QrCodeComponent } from '../shared/components/qr-code/qr-code.component';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 
 interface ReportColumn {
   readonly key: string;
@@ -79,6 +81,7 @@ interface EmployeeSupplyGroup {
 
 const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
   summary: [
+    { key: 'qrCode', label: 'QR code' },
     { key: 'item', label: 'Item' },
     { key: 'brand', label: 'Brand' },
     { key: 'stock', label: 'Stock' },
@@ -87,8 +90,10 @@ const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
     { key: 'expiry', label: 'Expiry' },
     { key: 'procurement', label: 'Procurement' },
     { key: 'actions', label: 'Actions' },
+    { key: 'photoData', label: 'Photo' },
   ],
   'stock-in': [
+    { key: 'qrCode', label: 'QR code' },
     { key: 'date', label: 'Received' },
     { key: 'stockNumber', label: 'Stock number' },
     { key: 'itemCode', label: 'Item code' },
@@ -101,8 +106,10 @@ const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
     { key: 'deliveredBy', label: 'Delivered by' },
     { key: 'deliveryReference', label: 'Delivery reference' },
     { key: 'expiration', label: 'Expiration' },
+    { key: 'photoData', label: 'Photo' },
   ],
   'stock-out': [
+    { key: 'qrCode', label: 'QR code' },
     { key: 'date', label: 'Date' },
     { key: 'reference', label: 'Reference' },
     { key: 'itemCode', label: 'Item code' },
@@ -111,8 +118,10 @@ const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
     { key: 'unit', label: 'Unit' },
     { key: 'balance', label: 'Balance after' },
     { key: 'employeeName', label: 'Employee Name' },
+    { key: 'photoData', label: 'Photo' },
   ],
   'low-stock': [
+    { key: 'qrCode', label: 'QR code' },
     { key: 'itemCode', label: 'Item code' },
     { key: 'itemName', label: 'Item' },
     { key: 'category', label: 'Category' },
@@ -120,8 +129,10 @@ const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
     { key: 'stock', label: 'Stock' },
     { key: 'reorderLevel', label: 'Reorder level' },
     { key: 'actions', label: 'Actions' },
+    { key: 'photoData', label: 'Photo' },
   ],
   'damage-and-expired-items': [
+    { key: 'qrCode', label: 'QR code' },
     { key: 'date', label: 'Date' },
     { key: 'reference', label: 'Reference' },
     { key: 'itemCode', label: 'Item code' },
@@ -132,8 +143,10 @@ const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
     { key: 'unit', label: 'Unit' },
     { key: 'employeeName', label: 'Recorded by' },
     { key: 'note', label: 'Details' },
+    { key: 'photoData', label: 'Photo' },
   ],
   'employee-supplies': [
+    { key: 'qrCode', label: 'QR code' },
     { key: 'issuedAt', label: 'Date issued' },
     { key: 'employeeName', label: 'Employee' },
     { key: 'itemCode', label: 'Item code' },
@@ -143,8 +156,10 @@ const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
     { key: 'unit', label: 'Base unit' },
     { key: 'purpose', label: 'Purpose' },
     { key: 'issuedBy', label: 'Issued by' },
+    { key: 'photoData', label: 'Photo' },
   ],
   'transaction-history': [
+    { key: 'qrCode', label: 'QR code' },
     { key: 'date', label: 'Date & time' },
     { key: 'reference', label: 'Reference' },
     { key: 'status', label: 'Status' },
@@ -156,8 +171,10 @@ const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
     { key: 'employeeName', label: 'Issued / performed by' },
     { key: 'decisionBy', label: 'Approved / processed by' },
     { key: 'note', label: 'Remarks / reason' },
+    { key: 'photoData', label: 'Photo' },
   ],
   'borrowed-supplies': [
+    { key: 'qrCode', label: 'QR code' },
     { key: 'referenceNumber', label: 'Control no.' },
     { key: 'borrowedAt', label: 'Date borrowed' },
     { key: 'borrowerName', label: 'Borrower' },
@@ -166,15 +183,15 @@ const REPORT_COLUMNS: Record<string, readonly ReportColumn[]> = {
     { key: 'quantityLabel', label: 'Quantity' },
     { key: 'status', label: 'Status' },
     { key: 'expectedReturnAt', label: 'Expected return' },
-    { key: 'photoData', label: 'Photo' },
     { key: 'actions', label: 'Actions' },
+    { key: 'photoData', label: 'Photo' },
   ],
 };
 
 @Component({
   selector: 'app-inventory-report-page',
   standalone: true,
-  imports: [ItemSetupPageComponent],
+  imports: [ItemSetupPageComponent, QrCodeComponent, QrScanButtonComponent],
   templateUrl: './inventory-report-page.component.html',
   styleUrl: './inventory-report-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -190,9 +207,10 @@ export class InventoryReportPageComponent implements OnInit {
   protected readonly filteredRows = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
     if (!query) return this.rows();
-    return this.rows().filter((row) => Object.entries(row).some(([key, value]) =>
-      `${value ?? ''} ${this.display(value, key)}`.toLocaleLowerCase().includes(query),
-    ));
+    return this.rows().filter((row) => Object.entries(row).some(([key, value]) => {
+      if (key === 'photoData') return false;
+      return `${value ?? ''} ${this.display(value, key)}`.toLocaleLowerCase().includes(query);
+    }));
   });
   protected readonly employeeSupplyGroups = computed<EmployeeSupplyGroup[]>(() => {
     const groups = new Map<string, {
@@ -421,7 +439,11 @@ export class InventoryReportPageComponent implements OnInit {
     const source = this.report === 'borrowed-supplies' ? this.borrowedRows() : this.filteredRows();
     const lines = [
       headers,
-      ...source.map((row) => this.columns.map((column) => this.display(row[column.key], column.key))),
+      ...source.map((row) => this.columns.map((column) =>
+        column.key === 'photoData'
+          ? (row['photoData'] ? 'Has photo' : 'No photo')
+          : this.display(row[column.key], column.key),
+      )),
     ].map((cells) => cells.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(','));
     const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -634,6 +656,8 @@ export class InventoryReportPageComponent implements OnInit {
           item: itemCode ? `${itemName} (${itemCode})` : itemName,
           itemName,
           itemCode,
+          qrCode: this.string(item?.['qrCode']),
+          photoData: this.string(item?.['photoData']),
           brand: this.string(item?.['brand']),
           stock: this.stockDisplay(item, balance),
           expected: expected ? `${expected}${deliveredUnit ? ` ${deliveredUnit}` : ''}` : '',
@@ -685,6 +709,8 @@ export class InventoryReportPageComponent implements OnInit {
           ? this.enteredQuantityLabel(enteredQuantity, enteredUom, baseQuantity, distributionUom)
           : this.quantityWithEquivalent(baseQuantity, purchaseUom, distributionUom, conversionFactor);
         return {
+          qrCode: this.string(item?.['qrCode']),
+          photoData: this.string(item?.['photoData']),
           employeeName: this.string(assignment?.['recipientName']).trim() || 'Unnamed employee',
           employeeNumber: '',
           itemCode: this.string(item?.['itemCode']) || (itemId ? `ITM-${String(itemId).padStart(6, '0')}` : ''),
@@ -703,6 +729,7 @@ export class InventoryReportPageComponent implements OnInit {
       });
     }
     if (this.report === 'borrowed-supplies') {
+      const qtyFmt = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 6 });
       return this.array(data).map((value) => {
         const supply = this.record(value) ?? {};
         const baseQuantity = this.number(supply['quantity']);
@@ -713,17 +740,19 @@ export class InventoryReportPageComponent implements OnInit {
         );
         const unit = enteredUom || baseUom;
         const displayedQuantity = enteredUom && enteredQuantity > 0 ? enteredQuantity : baseQuantity;
+        const refNo = this.string(supply['referenceNumber']);
         return {
           id: this.number(supply['id']),
+          qrCode: this.string(supply['qrCode']) || refNo,
           createdAt: this.string(supply['createdAt']),
           borrowedAt: this.string(supply['borrowedAt']) || this.string(supply['createdAt']),
-          referenceNumber: this.string(supply['referenceNumber']),
+          referenceNumber: refNo,
           borrowerName: this.string(supply['borrowerName']).trim() || 'Unnamed borrower',
           department: this.string(supply['department']),
           itemName: this.string(supply['itemName']),
           itemCode: this.string(supply['itemCode']),
           quantity: baseQuantity,
-          quantityLabel: `${displayedQuantity} ${unit}`,
+          quantityLabel: `${qtyFmt.format(displayedQuantity)} ${unit}`,
           unit,
           status: this.string(supply['status']).toUpperCase() || 'PENDING',
           expectedReturnAt: this.string(supply['expectedReturnAt']),
@@ -732,7 +761,7 @@ export class InventoryReportPageComponent implements OnInit {
           returnedByName: this.string(supply['returnedByName']),
           conditionAtBorrow: this.string(supply['conditionAtBorrow']),
           purpose: this.string(supply['purpose']),
-          photoData: this.string(supply['photoData']),
+          photoData: this.string(supply['photoData']) || this.string(supply['itemPhotoData']),
         };
       });
     }
@@ -775,6 +804,8 @@ export class InventoryReportPageComponent implements OnInit {
       : Number(backendShortage) || 0;
     return {
       itemId: this.number(item?.['id']),
+      qrCode: this.string(item?.['qrCode']),
+      photoData: this.string(item?.['photoData']),
       itemName: this.string(item?.['itemName']),
       itemCode: this.string(item?.['itemCode']),
       category: this.string(item?.['category']).replaceAll('_', ' '),
@@ -907,6 +938,8 @@ export class InventoryReportPageComponent implements OnInit {
       : this.stockInBaseQuantity(quantityValue, item, unit);
     return {
       date: this.string(stock?.['createdAt']),
+      qrCode: this.string(item?.['qrCode']),
+      photoData: this.string(item?.['photoData']),
       stockNumber: `${legacy ? 'Legacy ' : ''}${this.string(stock?.['stockNumber'])}`,
       itemCode: this.string(item?.['itemCode']) || (itemId ? `ITM-${String(itemId).padStart(6, '0')}` : ''),
       itemName: this.string(item?.['itemName'] ?? stock?.['itemName']),
@@ -940,6 +973,8 @@ export class InventoryReportPageComponent implements OnInit {
     const rawNote = this.string(movement?.['note']).trim();
     return {
       date: this.string(movement?.['createdAt']),
+      qrCode: this.string(item?.['qrCode']),
+      photoData: this.string(item?.['photoData']),
       classification: label ?? this.movementLabel(movementType),
       reference: `MOV-${this.string(movement?.['id'])}`,
       itemCode: this.string(item?.['itemCode']),
@@ -1018,6 +1053,8 @@ export class InventoryReportPageComponent implements OnInit {
     const quantity = this.string(request?.['quantity']);
     return {
       date: this.string(request?.['resolvedAt'] ?? request?.['createdAt']),
+      qrCode: this.string(item?.['qrCode']),
+      photoData: this.string(item?.['photoData']),
       status,
       reference: `REQ-${this.string(request?.['id'])}`,
       action: 'SUPPLY REQUEST',
@@ -1049,6 +1086,8 @@ export class InventoryReportPageComponent implements OnInit {
     const quantity = this.string(transfer?.['quantity']);
     return {
       date: this.string(transfer?.['createdAt']),
+      qrCode: this.string(item?.['qrCode']),
+      photoData: this.string(item?.['photoData']),
       reference: `TRN-${this.string(transfer?.['id'])}`,
       status: 'COMPLETED',
       action: isReturn ? 'RETURN TO ADMIN' : 'STAFF TRANSFER',
@@ -1086,7 +1125,12 @@ export class InventoryReportPageComponent implements OnInit {
   }
 
   private number(value: unknown): number {
-    return typeof value === 'number' ? value : 0;
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+    return 0;
   }
 
   private getError(error: unknown): string {

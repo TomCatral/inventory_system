@@ -6071,3 +6071,133 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Consistent QR Code (first column) & Photo (last column) table cells across all views */
+.app-qr-col {
+  width: 5rem;
+  min-width: 5rem;
+  max-width: 5rem;
+  text-align: center !important;
+}
+
+.app-qr-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.18rem;
+  width: 3.75rem;
+  padding: 0.24rem;
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  border-radius: 0.6rem;
+  background: color-mix(in oklab, var(--card) 88%, var(--muted));
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+}
+
+.app-qr-stack app-qr-code {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.app-qr-code-text {
+  display: block;
+  max-width: 3.35rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.52rem !important;
+  line-height: 1.15 !important;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.app-photo-col {
+  width: 4.5rem;
+  min-width: 4.5rem;
+  max-width: 4.5rem;
+  text-align: center !important;
+}
+
+.app-photo-thumb {
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  object-fit: cover;
+  background: var(--muted);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.app-photo-thumb:hover {
+  transform: scale(1.06);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 14%);
+}
+
+.app-photo-empty {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline: auto;
+  border-radius: 0.5rem;
+  border: 1px dashed var(--border);
+  background: color-mix(in oklab, var(--muted) 55%, var(--card));
+  color: var(--muted-foreground);
+  font-size: 0.58rem;
+  line-height: 1.1;
+  text-align: center;
+  padding: 0.2rem;
+}
+
+/* Keep media utility columns compact even when an older page has nth-child widths. */
+.app-data-table th.app-qr-col,
+.app-data-table td.app-qr-col {
+  width: 5rem !important;
+  min-width: 5rem !important;
+  max-width: 5rem !important;
+  padding-inline: 0.55rem !important;
+}
+
+.app-data-table th.app-photo-col,
+.app-data-table td.app-photo-col {
+  width: 4.5rem !important;
+  min-width: 4.5rem !important;
+  max-width: 4.5rem !important;
+  padding-inline: 0.45rem !important;
+}
+
+.app-data-table:has(.app-qr-col) tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.app-data-table:has(.app-qr-col) tbody tr:hover > td {
+  background: color-mix(in oklab, var(--primary) 3.5%, var(--card));
+}
+
+/* QR/photo tables stay readable: preserve action columns and scroll instead of overlapping. */
+.app-table-scroll:has(.app-qr-col) {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.app-data-table:has(.app-qr-col):has(.app-photo-col) {
+  min-width: 64rem;
+}
+
+.app-data-table:has(.app-qr-col) tbody td {
+  height: auto;
+  vertical-align: middle;
+}
+
+@media print {
+  .app-qr-stack app-qr-code {
+    width: 16mm;
+    height: 16mm;
+  }
+  .app-photo-thumb {
+    width: 15mm;
+    height: 15mm;
+  }
+}

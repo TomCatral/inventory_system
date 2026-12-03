@@ -30,6 +30,12 @@ export class ItemSetupController {
     return this.inventory.listItems({ category, status, search });
   }
 
+  @Get('lookup/status')
+  @InventoryRoles('USER', 'ADMIN', 'SUPERADMIN')
+  lookupStatus(@Query('code') code = '') {
+    return this.inventory.getItemStatus(code);
+  }
+
   @Get(':id')
   @InventoryRoles('USER', 'ADMIN', 'SUPERADMIN')
   findOne(@Param('id', ParseIntPipe) id: number) {

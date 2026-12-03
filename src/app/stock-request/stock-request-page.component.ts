@@ -5,11 +5,13 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { interval } from 'rxjs';
 import { InventoryService, type InventoryItem, type StockRequest } from '../services/inventory.service';
+import { QrCodeComponent } from '../shared/components/qr-code/qr-code.component';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 
 @Component({
   selector: 'app-stock-request-page',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, QrCodeComponent, QrScanButtonComponent],
   templateUrl: './stock-request-page.component.html',
   styleUrl: './stock-request-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +65,8 @@ export class StockRequestPageComponent {
     if (!q) return this.items();
     return this.items().filter(i =>
       i.itemName.toLowerCase().includes(q) ||
+      i.qrCode.toLowerCase().includes(q) ||
+      (i.itemCode ?? '').toLowerCase().includes(q) ||
       (i.brand ?? '').toLowerCase().includes(q) ||
       i.category.toLowerCase().includes(q)
     );

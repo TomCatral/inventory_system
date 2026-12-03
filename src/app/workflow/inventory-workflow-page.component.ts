@@ -9,6 +9,8 @@ import {
   type InventoryItem,
   type StockBatch,
 } from '../services/inventory.service';
+import { QrCodeComponent } from '../shared/components/qr-code/qr-code.component';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 
 interface MovementDraft {
   readonly quantity: string;
@@ -22,7 +24,7 @@ const QUANTITY_FORMATTER = new Intl.NumberFormat('en-PH', { maximumFractionDigit
 @Component({
   selector: 'app-inventory-workflow-page',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink, QrCodeComponent, QrScanButtonComponent],
   templateUrl: './inventory-workflow-page.component.html',
   styleUrl: './inventory-workflow-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +79,8 @@ export class InventoryWorkflowPageComponent implements OnInit {
     if (!query) return items;
     return items.filter((item) =>
       item.itemName.toLowerCase().includes(query) ||
+      item.qrCode.toLowerCase().includes(query) ||
+      (item.itemCode ?? '').toLowerCase().includes(query) ||
       (item.brand ?? '').toLowerCase().includes(query) ||
       item.category.toLowerCase().includes(query),
     );

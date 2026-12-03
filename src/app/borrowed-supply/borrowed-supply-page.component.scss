@@ -353,8 +353,12 @@
 
 .borrowed-search-wrap {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   flex: 1;
-  max-width: 34rem;
+  min-width: min(22rem, 100%);
+  max-width: 40rem;
 }
 
 .borrowed-search-icon {
@@ -392,7 +396,7 @@
 
 .borrowed-search-clear {
   position: absolute;
-  right: 0.65rem;
+  right: 3.15rem;
   top: 50%;
   transform: translateY(-50%);
   display: grid;
@@ -757,6 +761,7 @@
   padding: 0.35rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: opacity 120ms ease;
 
@@ -768,6 +773,15 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
+}
+
+.borrowed-photo-thumb-btn {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 0.5rem;
 }
 
 .borrowed-btn-toggle {
@@ -1181,6 +1195,110 @@ tr.borrowed-detail-tr td {
   }
 }
 
+.borrowed-item-picker {
+  position: relative;
+}
+
+.borrowed-item-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.borrowed-item-search-wrap {
+  position: relative;
+  flex: 1;
+
+  svg {
+    position: absolute;
+    top: 50%;
+    left: 0.8rem;
+    z-index: 1;
+    width: 1rem;
+    height: 1rem;
+    color: var(--muted-foreground);
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+
+  input {
+    padding-left: 2.35rem;
+  }
+}
+
+.borrowed-option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.borrowed-option-thumb {
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: 0 0 2.2rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+
+.borrowed-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.borrowed-item-options {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  left: 0;
+  max-height: 18rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--card);
+  padding: 0.3rem;
+  box-shadow: 0 12px 28px rgb(15 23 42 / 16%);
+
+  button {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.15rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    padding: 0.65rem 0.75rem;
+    color: var(--foreground);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-selected='true'] {
+      background: color-mix(in oklab, var(--primary) 10%, var(--card));
+    }
+
+    strong {
+      font-size: 0.8rem;
+    }
+
+    span {
+      color: var(--muted-foreground);
+      font-size: 0.72rem;
+    }
+  }
+}
+
+.borrowed-item-empty {
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.76rem;
+}
+
 .required-mark {
   color: var(--destructive);
   font-weight: 800;
@@ -1356,6 +1474,11 @@ tr.borrowed-detail-tr td {
   text-align: center;
 }
 
+/* Kept in the DOM for printing, but hidden throughout the normal screen UI. */
+.borrowed-receipt-sheet {
+  display: none;
+}
+
 .stock-in-page-31 {
   font-size: 0.85rem;
   color: var(--muted-foreground);
@@ -1505,9 +1628,9 @@ tr.borrowed-detail-tr td {
     flex-direction: column;
     page: borrowed-slip;
     width: 194mm;
-    height: 281mm;
+    height: auto;
     margin: 0 auto;
-    overflow: hidden;
+    overflow: visible;
     color: #000;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 7pt;
@@ -1516,9 +1639,9 @@ tr.borrowed-detail-tr td {
 
   .receipt-copy {
     box-sizing: border-box;
-    flex: 0 0 138mm;
+    flex: none;
     width: 100%;
-    height: 138mm;
+    height: auto;
     padding: 0.5mm 0;
     overflow: hidden;
     break-inside: avoid;
@@ -1720,3 +1843,4 @@ tr.borrowed-detail-tr td {
     }
   }
 }
+.borrowed-table:has(.app-qr-col) { min-width: 86rem; }

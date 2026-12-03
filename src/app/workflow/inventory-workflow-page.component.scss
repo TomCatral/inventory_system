@@ -999,12 +999,14 @@
 /* Table layout matching stock-in-page-36 */
 .return-main-table {
   width: 100%;
-  min-width: 48rem;
+  min-width: 64rem;
   table-layout: fixed;
-  thead th:nth-child(1) { width: 34%; }
-  thead th:nth-child(2) { width: 16%; }
-  thead th:nth-child(3) { width: 28%; }
-  thead th:nth-child(4) { width: 22%; }
+  thead th:nth-child(1) { width: 5rem; }
+  thead th:nth-child(2) { width: 25%; }
+  thead th:nth-child(3) { width: 14%; }
+  thead th:nth-child(4) { width: 19%; }
+  thead th:nth-child(5) { width: auto; }
+  thead th:nth-child(6) { width: 4.5rem; }
 }
 
 .stock-in-page-35 {
@@ -1017,7 +1019,7 @@
   letter-spacing: .065em;
 }
 .stock-in-page-45 > td {
-  padding: 1rem;
+  padding: .7rem .8rem;
   vertical-align: middle;
 }
 .stock-in-page-46 {
@@ -1622,3 +1624,10 @@
   .movement-toolbar { padding: 1.1rem; }
   .movement-table-card { border-radius: 0.875rem; }
 }
+.return-main-table:has(.app-qr-col) { min-width: 64rem; }
+.return-main-table th.app-qr-col,
+.return-main-table td.app-qr-col { width: 5rem !important; min-width: 5rem; padding-inline: .55rem !important; }
+.return-main-table th.app-photo-col,
+.return-main-table td.app-photo-col { width: 4.5rem !important; min-width: 4.5rem; padding-inline: .45rem !important; }
+.return-main-table .stock-in-page-46 { min-width: 0; }
+.return-main-table .stock-in-page-47 { overflow-wrap: anywhere; }

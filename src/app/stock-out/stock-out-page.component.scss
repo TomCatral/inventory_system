@@ -1214,3 +1214,13 @@
   .stock-out-page-39 { width: 14%; }
   .stock-out-page-40 { width: 64%; }
 }
+.stock-out-item-with-assets { display: grid; gap: .55rem; }
+.stock-out-item-assets { display: flex; align-items: flex-start; gap: .45rem; }
+.stock-out-item-photo, .stock-out-item-photo-empty { width: 2.9rem; height: 2.9rem; flex: 0 0 2.9rem; border: 1px solid var(--border); border-radius: .45rem; }
+.stock-out-item-photo { object-fit: cover; }
+.stock-out-item-photo-empty { display: grid; place-items: center; background: var(--muted); color: var(--muted-foreground); font-size: .52rem; text-align: center; }
+.stock-out-item-qr { display: grid; justify-items: center; }
+.stock-out-item-qr app-qr-code { width: 46px; height: 46px; }
+.stock-out-item-qr small { display: block; max-width: 5.5rem; margin-top: .1rem; color: var(--muted-foreground); font-size: .45rem; line-height: 1.15; overflow-wrap: anywhere; text-align: center; }
+.stock-out-item-copy { min-width: 0; }
+.stock-out-page-35:has(.app-qr-col) { min-width: 94rem; }

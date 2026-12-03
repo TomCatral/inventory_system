@@ -11,6 +11,8 @@ export type InventoryRoleType = 'USER' | 'ADMIN' | 'SUPERADMIN';
 export interface InventoryItem {
   readonly id: number;
   readonly itemCode: string | null;
+  readonly qrCode: string;
+  readonly photoData: string | null;
   readonly itemName: string;
   readonly description: string | null;
   readonly brand: string | null;
@@ -40,6 +42,7 @@ export function sortInventoryItemsByCode(items: readonly InventoryItem[]): Inven
 
 export interface ItemSetupRequest {
   readonly itemCode?: string;
+  readonly photoData?: string;
   readonly itemName: string;
   readonly description: string;
   readonly brand: string;
@@ -49,6 +52,20 @@ export interface ItemSetupRequest {
   readonly conversionFactor: number;
   readonly reorderLevel: number;
   readonly status: InventoryItemStatus;
+}
+
+export interface ItemStatus extends InventoryItem {
+  readonly stockSummary: { readonly total: string; readonly old: string; readonly new: string };
+  readonly stockItems: readonly StockItem[];
+  readonly activeAssignments: readonly SupplyAssignment[];
+  readonly activeBorrowers: readonly BorrowedSupplyRecord[];
+  readonly assignmentHistory: readonly SupplyAssignment[];
+  readonly borrowHistory: readonly BorrowedSupplyRecord[];
+  readonly movements: readonly {
+    readonly id: number; readonly movementType: string; readonly employeeName: string | null;
+    readonly employeeNumber: string; readonly quantityBase: string; readonly quantityEntered: string;
+    readonly enteredUom: string; readonly balanceAfter: string; readonly note: string | null; readonly createdAt: string;
+  }[];
 }
 
 export interface InventoryRole {
@@ -85,6 +102,11 @@ export interface StockItem {
   readonly remarks?: string | null;
   readonly itemId?: number | null;
   readonly createdAt: string;
+  readonly goodsReceipt?: {
+    readonly receiptNumber: string;
+    readonly receivedByEmpNo: string;
+    readonly receivedByName: string | null;
+  } | null;
 }
 
 export interface CreateGoodsReceiptRequest {
@@ -173,6 +195,16 @@ export interface SupplyAssignment {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly item: InventoryItem;
+  readonly transfers?: readonly {
+    readonly id: number;
+    readonly transferType: 'RETURN_TO_ADMIN' | 'TRANSFER_TO_STAFF';
+    readonly fromEmpNo: string;
+    readonly toEmpNo: string | null;
+    readonly toName: string | null;
+    readonly quantity: string;
+    readonly note: string | null;
+    readonly createdAt: string;
+  }[];
 }
 
 export interface StockMovementResponse {
@@ -224,6 +256,7 @@ export interface BorrowedSupplyRecord {
   readonly customItemName?: string | null;
   readonly itemName: string;
   readonly itemCode: string | null;
+  readonly qrCode?: string | null;
   readonly purchaseUom: string;
   readonly distributionUom: string;
   readonly conversionFactor: string;
@@ -242,6 +275,7 @@ export interface BorrowedSupplyRecord {
   readonly status: BorrowedSupplyStatus;
   readonly returnedAt: string | null;
   readonly photoData?: string | null;
+  readonly itemPhotoData?: string | null;
   readonly hasPhoto: boolean;
   readonly notes: string | null;
   readonly issuedByEmpNo: string;
@@ -337,6 +371,13 @@ export class InventoryService {
   getItem(id: number): Observable<InventoryItem> {
     return this.http.get<InventoryItem>(`${this.baseUrl}/items/${id}`, {
       headers: this.requireAuthorizationHeaders(),
+    });
+  }
+
+  lookupItemStatus(code: string): Observable<ItemStatus> {
+    return this.http.get<ItemStatus>(`${this.baseUrl}/items/lookup/status`, {
+      headers: this.requireAuthorizationHeaders(),
+      params: { code },
     });
   }
 

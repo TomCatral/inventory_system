@@ -56,7 +56,7 @@
 
   <!-- Search -->
   <div class="stock-out-page-25">
-    <div class="stock-out-page-26">
+    <div class="stock-out-page-26" style="display:flex;align-items:center;gap:0.45rem;">
       <svg class="stock-out-page-27" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1116.65 16.65z"/>
       </svg>
@@ -64,9 +64,11 @@
         type="search"
         [value]="search()"
         (input)="search.set($any($event.target).value)"
-        placeholder="Search by item name, brand or category…"
+        placeholder="Search by QR number, item name, code, brand or category…"
+        aria-label="Search stock issuance by QR number or item details"
         class="stock-out-page-28"
       />
+      <app-qr-scan-button (scanned)="search.set($event)" />
     </div>
     @if (search().trim()) {
       <p class="stock-out-page-29">{{ filtered.length }} result(s) for “{{ search().trim() }}”.</p>
@@ -86,11 +88,13 @@
       <table class="app-data-table stock-out-page-35">
         <thead class="stock-out-page-36">
           <tr>
+            <th class="app-qr-col">QR Code</th>
             <th class="stock-out-page-37">Item</th>
             <th class="stock-out-page-38">Brand</th>
             <th class="stock-out-page-39">Available</th>
             <th class="stock-out-page-40">Distribution plan</th>
             <th class="stock-out-page-43">Action</th>
+            <th class="app-photo-col">Photo</th>
           </tr>
         </thead>
         <tbody>
@@ -103,10 +107,18 @@
             @let isOver = totalQty > avail && totalQty > 0;
             <tr class="stock-out-page-44"
                 [class.stock-out-page-state-02]="isDone" [class.stock-out-page-state-03]="isDone">
+              <td class="app-qr-col">
+                <div class="app-qr-stack">
+                  <app-qr-code [value]="item.qrCode" [size]="48" />
+                  <small class="app-qr-code-text">{{ item.qrCode }}</small>
+                </div>
+              </td>
               <td class="stock-out-page-45">
-                <p class="stock-out-page-46">{{ item.itemName }}</p>
-                <span class="entity-code">{{ item.itemCode || ('ITM-' + item.id) }}</span>
-                <p class="stock-out-page-47">{{ item.category }}</p>
+                <div class="stock-out-item-copy">
+                  <p class="stock-out-page-46">{{ item.itemName }}</p>
+                  <span class="entity-code">{{ item.itemCode || ('ITM-' + item.id) }}</span>
+                  <p class="stock-out-page-47">{{ item.category }}</p>
+                </div>
               </td>
               <td class="stock-out-page-48">{{ item.brand || '—' }}</td>
               <td class="stock-out-page-49">
@@ -188,6 +200,13 @@
                     class="stock-out-page-61">
                     @if (isSaving) { Issuing… } @else { Issue all }
                   </button>
+                }
+              </td>
+              <td class="app-photo-col">
+                @if (item.photoData) {
+                  <img class="app-photo-thumb" [src]="item.photoData" [alt]="item.itemName" />
+                } @else {
+                  <span class="app-photo-empty">No photo</span>
                 }
               </td>
             </tr>

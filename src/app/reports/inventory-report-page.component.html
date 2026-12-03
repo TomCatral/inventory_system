@@ -64,11 +64,14 @@
     </form>
     }
 
-    <div class="report-search">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
-      <input type="search" [value]="search()" (input)="search.set(inputValue($event))" placeholder="Search this report..." aria-label="Search report records" />
-      @if (search()) { <button type="button" (click)="search.set('')" aria-label="Clear report search">&times;</button> }
-      <span>{{ filteredRows().length }} of {{ rows().length }}</span>
+    <div class="report-search-bar">
+      <div class="report-search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+        <input type="search" [value]="search()" (input)="search.set(inputValue($event))" placeholder="Search by QR number, item, code, or keyword..." aria-label="Search report records by QR or keyword" />
+        @if (search()) { <button type="button" (click)="search.set('')" aria-label="Clear report search">&times;</button> }
+        <span>{{ filteredRows().length }} of {{ rows().length }}</span>
+      </div>
+      <app-qr-scan-button (scanned)="search.set($event)" />
     </div>
 
     @if (loading()) {
@@ -145,16 +148,28 @@
               </header>
               <div class="employee-supply-table-wrap">
                 <table class="employee-supply-table">
-                  <thead><tr><th>Date issued</th><th>Supply item</th><th>Quantity issued</th><th>Base unit</th><th>Purpose</th><th>Issued by</th></tr></thead>
+                  <thead><tr><th class="app-qr-col">QR code</th><th>Date issued</th><th>Supply item</th><th>Quantity issued</th><th>Base unit</th><th>Purpose</th><th>Issued by</th><th class="app-photo-col">Photo</th></tr></thead>
                   <tbody>
                     @for (supply of employee.supplies; track $index) {
                       <tr>
+                        <td class="app-qr-col">
+                          @if (supply['qrCode']) {
+                            <div class="app-qr-stack"><app-qr-code [value]="$any(supply['qrCode'])" [size]="44" /><small class="app-qr-code-text">{{ supply['qrCode'] }}</small></div>
+                          } @else { — }
+                        </td>
                         <td><time>{{ display(supply['issuedAt'], 'issuedAt') }}</time></td>
                         <td><strong>{{ display(supply['itemName']) }}</strong><span class="entity-code">{{ display(supply['itemCode']) }}</span></td>
                         <td class="employee-issued-total">{{ display(supply['issuedQuantity']) }}</td>
                         <td>{{ display(supply['unit']) }}</td>
                         <td>{{ display(supply['purpose']) }}</td>
                         <td>{{ display(supply['issuedBy']) }}</td>
+                        <td class="app-photo-col">
+                          @if (supply['photoData']) {
+                            <img class="app-photo-thumb" [src]="supply['photoData']" [alt]="supply['itemName']" />
+                          } @else {
+                            <span class="app-photo-empty">No photo</span>
+                          }
+                        </td>
                       </tr>
                     }
                   </tbody>
@@ -176,7 +191,18 @@
                   </div>
                   <time>{{ display(row['date'], 'date') }}</time>
                 </div>
-                <div class="activity-main">
+                <div class="activity-main activity-main-with-assets">
+                  <div class="activity-qr">
+                    <span class="activity-label">QR code</span>
+                    @if (row['qrCode']) {
+                      <div class="app-qr-stack">
+                        <app-qr-code [value]="$any(row['qrCode'])" [size]="48" />
+                        <small class="app-qr-code-text">{{ row['qrCode'] }}</small>
+                      </div>
+                    } @else {
+                      <span>—</span>
+                    }
+                  </div>
                   <div class="activity-item">
                     <span class="activity-label">Item</span>
                     <strong>{{ display(row['itemName']) }}</strong>
@@ -213,6 +239,14 @@
                       }
                     }
                   </div>
+                  <div class="activity-photo">
+                    <span class="activity-label">Photo</span>
+                    @if (row['photoData']) {
+                      <img class="app-photo-thumb" [src]="row['photoData']" [alt]="row['itemName']" />
+                    } @else {
+                      <span class="app-photo-empty">No photo</span>
+                    }
+                  </div>
                 </div>
               </div>
             </article>
@@ -241,7 +275,9 @@
           <table class="app-data-table inventory-report-page-31">
           <thead class="inventory-report-page-32"><tr>
             @for (column of columns; track column.key) {
-              <th class="inventory-report-page-33">{{ column.label }}</th>
+              <th class="inventory-report-page-33"
+                [class.app-qr-col]="column.key === 'qrCode'"
+                [class.app-photo-col]="column.key === 'photoData'">{{ column.label }}</th>
             }
           </tr></thead>
           <tbody class="inventory-report-page-34">
@@ -257,12 +293,31 @@
                 (keydown.enter)="report === 'borrowed-supplies' || openHistory(row)"
               >
                 @for (column of columns; track column.key) {
-                  <td class="inventory-report-page-36" [class.inventory-report-page-state-01]="isNumericColumn(column.key)" [class.inventory-report-page-state-02]="isNumericColumn(column.key)">
+                  <td class="inventory-report-page-36"
+                    [class.app-qr-col]="column.key === 'qrCode'"
+                    [class.app-photo-col]="column.key === 'photoData'"
+                    [class.inventory-report-page-state-01]="isNumericColumn(column.key)"
+                    [class.inventory-report-page-state-02]="isNumericColumn(column.key)">
                     @if (column.key === 'actions') {
                       @if (report === 'borrowed-supplies') {
                         <button type="button" class="report-print-item" (click)="$event.stopPropagation(); printBorrowedSlip(row)">Print</button>
                       } @else {
                         <button type="button" class="report-edit-item" [disabled]="loadingEditor() === row['itemId']" (click)="$event.stopPropagation(); editCatalogItem(row)">{{ loadingEditor() === row['itemId'] ? 'Loading…' : 'Edit' }}</button>
+                      }
+                    } @else if (column.key === 'qrCode') {
+                      @if (row['qrCode']) {
+                        <div class="app-qr-stack">
+                          <app-qr-code [value]="$any(row['qrCode'])" [size]="46" />
+                          <small class="app-qr-code-text">{{ row['qrCode'] }}</small>
+                        </div>
+                      } @else {
+                        —
+                      }
+                    } @else if (column.key === 'photoData') {
+                      @if (row['photoData']) {
+                        <img class="app-photo-thumb" [src]="row['photoData']" [alt]="row['itemName'] || 'Item photo'" />
+                      } @else {
+                        <span class="app-photo-empty">No photo</span>
                       }
                     } @else if (column.key === 'item' && report === 'low-stock') {
                       <div class="report-stock-item">
@@ -281,10 +336,6 @@
                       </ul>
                     } @else if (column.key === 'quantity' && row['quantityLabel']) {
                       {{ display(row['quantityLabel']) }}
-                    } @else if (column.key === 'photoData' && report === 'borrowed-supplies') {
-                      @if (row['photoData']) {
-                        <img class="borrowed-report-photo-thumb" [src]="row['photoData']" alt="Photo of borrowed supply" />
-                      } @else { — }
                     } @else if (column.key === 'status' && report === 'low-stock') {
                       <span class="report-low-stock-status" [class.report-low-stock-status-out]="row['status'] === 'Out of stock'">{{ display(row['status']) }}</span>
                     } @else if (column.key === 'status' && report === 'borrowed-supplies') {

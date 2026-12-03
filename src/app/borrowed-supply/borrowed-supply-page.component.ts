@@ -20,6 +20,8 @@ import {
   type BorrowedSupplyStatus,
   type InventoryItem,
 } from '../services/inventory.service';
+import { QrCodeComponent } from '../shared/components/qr-code/qr-code.component';
+import { QrScanButtonComponent } from '../shared/components/qr-scan-button/qr-scan-button.component';
 
 const QUANTITY_FORMATTER = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 6 });
 
@@ -56,7 +58,7 @@ interface BorrowedSupplyDraft {
 @Component({
   selector: 'app-borrowed-supply-page',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, QrCodeComponent, QrScanButtonComponent],
   templateUrl: './borrowed-supply-page.component.html',
   styleUrl: './borrowed-supply-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +82,8 @@ export class BorrowedSupplyPageComponent {
   protected readonly confirmingReturnId = signal<number | null>(null);
   protected readonly filter = signal<BorrowedSupplyFilter>('ALL');
   protected readonly recordSearch = signal('');
+  protected readonly itemSearch = signal('');
+  protected readonly itemPickerOpen = signal(false);
   protected readonly draft = signal<BorrowedSupplyDraft>(this.emptyDraft());
   protected readonly formError = signal('');
   protected readonly itemError = signal('');
@@ -96,17 +100,24 @@ export class BorrowedSupplyPageComponent {
   protected readonly previewPhotoRecord = signal<BorrowedSupplyRecord | null>(null);
   protected readonly filterTabs: readonly { readonly value: BorrowedSupplyFilter; readonly label: string }[] = [
     { value: 'ALL', label: 'All' },
-    { value: 'PENDING', label: 'Pending' },
+    { value: 'PENDING', label: 'Did not yet return' },
     { value: 'RETURNED', label: 'Returned' },
   ];
   protected readonly receiptCopies = [
     { key: 'CLIENT', label: "Client's Copy" },
-    { key: 'OFFICE', label: 'Office Copy' },
   ] as const;
 
   protected readonly selectedItem = computed(
     () => this.items().find((item) => item.id === this.draft().itemId) ?? null,
   );
+  protected readonly filteredItems = computed(() => {
+    const term = this.itemSearch().trim().toLowerCase();
+    if (!term) return this.items();
+    return this.items().filter((item) =>
+      [item.qrCode, item.itemName, item.itemCode, item.brand, item.category, `ITM-${item.id}`]
+        .some((value) => value?.toLowerCase().includes(term)),
+    );
+  });
   protected readonly pendingCount = computed(
     () => this.records().filter((record) => record.status === 'PENDING').length,
   );
@@ -123,6 +134,7 @@ export class BorrowedSupplyPageComponent {
       if (current !== 'ALL' && record.status !== current) return false;
       if (!term) return true;
       return [
+        record.qrCode,
         record.referenceNumber,
         record.itemName,
         record.itemCode,
@@ -223,6 +235,68 @@ export class BorrowedSupplyPageComponent {
       customUnit: isOther ? current.customUnit : '',
     }));
     this.formError.set('');
+  }
+
+  protected searchItems(value: string): void {
+    this.itemSearch.set(value);
+    this.itemPickerOpen.set(true);
+    // Editing the search text invalidates the previous choice until a result is selected.
+    this.setItem('');
+  }
+
+  protected openItemPicker(): void {
+    if (this.selectedItem() && !this.itemPickerOpen()) this.itemSearch.set('');
+    this.itemPickerOpen.set(true);
+  }
+
+  protected closeItemPicker(): void {
+    window.setTimeout(() => {
+      this.itemPickerOpen.set(false);
+      const selected = this.selectedItem();
+      this.itemSearch.set(
+        this.draft().itemIsOther
+          ? 'Others (Type custom item)'
+          : selected
+            ? this.itemOptionLabel(selected)
+            : '',
+      );
+    }, 120);
+  }
+
+  protected chooseItem(value: string): void {
+    this.setItem(value);
+    const selected = this.items().find((item) => item.id === Number(value));
+    this.itemSearch.set(
+      value === 'OTHER'
+        ? 'Others (Type custom item)'
+        : selected
+          ? this.itemOptionLabel(selected)
+          : '',
+    );
+    this.itemPickerOpen.set(false);
+  }
+
+  protected itemOptionLabel(item: InventoryItem): string {
+    return `${item.itemName} · ${item.itemCode || `ITM-${item.id}`} (${this.balanceLabel(item)} available)`;
+  }
+
+  protected scanToPickItem(code: string): void {
+    const trimmed = code.trim();
+    const exact = this.items().find(
+      (item) =>
+        item.qrCode.toLowerCase() === trimmed.toLowerCase() ||
+        (item.itemCode && item.itemCode.toLowerCase() === trimmed.toLowerCase()),
+    );
+    if (exact) {
+      this.chooseItem(exact.id.toString());
+      return;
+    }
+    this.itemSearch.set(trimmed);
+    this.itemPickerOpen.set(true);
+  }
+
+  protected recordQrValue(record: BorrowedSupplyRecord): string {
+    return record.qrCode?.trim() || record.referenceNumber;
   }
 
   protected setUnit(value: string): void {
@@ -374,7 +448,7 @@ export class BorrowedSupplyPageComponent {
   }
 
   protected statusLabel(status: BorrowedSupplyStatus): string {
-    return status === 'RETURNED' ? 'Returned' : 'Pending';
+    return status === 'RETURNED' ? 'Returned' : 'Did not yet return';
   }
 
   protected conditionLabel(value: string | null): string {
@@ -600,6 +674,8 @@ export class BorrowedSupplyPageComponent {
 
   private resetForm(): void {
     this.draft.set(this.emptyDraft());
+    this.itemSearch.set('');
+    this.itemPickerOpen.set(false);
     this.removePhoto();
   }
 
