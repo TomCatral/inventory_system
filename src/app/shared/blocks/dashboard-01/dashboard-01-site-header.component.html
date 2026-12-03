@@ -138,9 +138,9 @@
   <section class="item-status-v2-modal" (click)="$event.stopPropagation()">
     <header class="item-status-v2-header">
       <div class="item-status-v2-identity">
+        <div class="item-status-v2-code"><app-qr-code [value]="item.qrCode" [size]="76" /><small>Scan item code</small></div>
         @if (item.photoData) { <img [src]="item.photoData" [alt]="item.itemName" /> }
         @else { <div class="item-status-v2-photo-empty">No photo</div> }
-        <div class="item-status-v2-code"><app-qr-code [value]="item.qrCode" [size]="76" /><small>Scan item code</small></div>
         <div>
           <span class="item-status-v2-eyebrow">Inventory item status</span>
           <h2 id="item-status-v2-title">{{ item.itemName }}</h2>
